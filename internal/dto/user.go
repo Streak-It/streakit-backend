@@ -17,17 +17,25 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required,max=256" example:"correct-horse-battery"`
 }
 
+// RegisterRequest creates an attendee. It has no role field on purpose, and
+// unknown fields are rejected, so sending "role" fails validation.
+type RegisterRequest struct {
+	Name     string `json:"name" binding:"required,max=100" example:"Asha Rao"`
+	Email    string `json:"email" binding:"required,email,max=255" example:"asha@example.com"`
+	Password string `json:"password" binding:"required,max=256" minLength:"12" example:"a-long-attendee-password"`
+}
+
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"current_password" binding:"required,max=256"`
 	NewPassword     string `json:"new_password" binding:"required,max=256" minLength:"12"`
 }
 
-// ProfileResponse is the only body returned by login/refresh/me.
+// ProfileResponse is the only body returned by register/login/refresh/me.
 type ProfileResponse struct {
 	ID    uuid.UUID   `json:"id" example:"0b9c2f3e-8a1d-4c55-9f2e-3d1b7a6c9e10"`
 	Name  string      `json:"name" example:"Asha Rao"`
 	Email string      `json:"email" example:"owner@streakit.app"`
-	Role  domain.Role `json:"role" enums:"super_admin,admin" example:"super_admin"`
+	Role  domain.Role `json:"role" enums:"super_admin,admin,partner,attendee" example:"super_admin"`
 }
 
 func ToProfile(u *domain.User) ProfileResponse {

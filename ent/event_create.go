@@ -11,8 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/niteshs1/streakit-api/ent/checkin"
 	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/feedback"
 	"github.com/niteshs1/streakit-api/ent/lineupentry"
+	"github.com/niteshs1/streakit-api/ent/user"
 	"github.com/niteshs1/streakit-api/ent/venue"
 )
 
@@ -195,6 +198,20 @@ func (_c *EventCreate) SetUpdatedBy(v uuid.UUID) *EventCreate {
 	return _c
 }
 
+// SetPartnerID sets the "partner_id" field.
+func (_c *EventCreate) SetPartnerID(v uuid.UUID) *EventCreate {
+	_c.mutation.SetPartnerID(v)
+	return _c
+}
+
+// SetNillablePartnerID sets the "partner_id" field if the given value is not nil.
+func (_c *EventCreate) SetNillablePartnerID(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetPartnerID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *EventCreate) SetID(v uuid.UUID) *EventCreate {
 	_c.mutation.SetID(v)
@@ -214,6 +231,11 @@ func (_c *EventCreate) SetVenue(v *Venue) *EventCreate {
 	return _c.SetVenueID(v.ID)
 }
 
+// SetPartner sets the "partner" edge to the User entity.
+func (_c *EventCreate) SetPartner(v *User) *EventCreate {
+	return _c.SetPartnerID(v.ID)
+}
+
 // AddLineupIDs adds the "lineup" edge to the LineupEntry entity by IDs.
 func (_c *EventCreate) AddLineupIDs(ids ...uuid.UUID) *EventCreate {
 	_c.mutation.AddLineupIDs(ids...)
@@ -227,6 +249,36 @@ func (_c *EventCreate) AddLineup(v ...*LineupEntry) *EventCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddLineupIDs(ids...)
+}
+
+// AddCheckInIDs adds the "check_ins" edge to the CheckIn entity by IDs.
+func (_c *EventCreate) AddCheckInIDs(ids ...uuid.UUID) *EventCreate {
+	_c.mutation.AddCheckInIDs(ids...)
+	return _c
+}
+
+// AddCheckIns adds the "check_ins" edges to the CheckIn entity.
+func (_c *EventCreate) AddCheckIns(v ...*CheckIn) *EventCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCheckInIDs(ids...)
+}
+
+// AddFeedbackIDs adds the "feedback" edge to the Feedback entity by IDs.
+func (_c *EventCreate) AddFeedbackIDs(ids ...uuid.UUID) *EventCreate {
+	_c.mutation.AddFeedbackIDs(ids...)
+	return _c
+}
+
+// AddFeedback adds the "feedback" edges to the Feedback entity.
+func (_c *EventCreate) AddFeedback(v ...*Feedback) *EventCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddFeedbackIDs(ids...)
 }
 
 // Mutation returns the EventMutation object of the builder.
@@ -448,6 +500,23 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 		_node.VenueID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.PartnerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   event.PartnerTable,
+			Columns: []string{event.PartnerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.PartnerID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.LineupIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -457,6 +526,38 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(lineupentry.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CheckInsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckInsTable,
+			Columns: []string{event.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.FeedbackIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.FeedbackTable,
+			Columns: []string{event.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

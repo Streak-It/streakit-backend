@@ -28,15 +28,18 @@ import (
 const secret = "integration-secret-0123456789abcdef0123"
 
 type stack struct {
-	client  *ent.Client
-	tx      *entrepo.TxManager
-	users   *entrepo.UserRepo
-	refresh *entrepo.RefreshTokenRepo
-	venues  *entrepo.VenueRepo
-	artists *entrepo.ArtistRepo
-	events  *entrepo.EventRepo
-	audit   *entrepo.AuditRepo
-	hasher  *auth.PasswordHasher
+	client   *ent.Client
+	tx       *entrepo.TxManager
+	users    *entrepo.UserRepo
+	refresh  *entrepo.RefreshTokenRepo
+	venues   *entrepo.VenueRepo
+	artists  *entrepo.ArtistRepo
+	events   *entrepo.EventRepo
+	checkIns *entrepo.CheckInRepo
+	feedback *entrepo.FeedbackRepo
+	badges   *entrepo.BadgeRepo
+	audit    *entrepo.AuditRepo
+	hasher   *auth.PasswordHasher
 }
 
 // newStack creates an isolated schema, migrates it, and drops it on cleanup.
@@ -81,20 +84,23 @@ func newStack(t *testing.T) *stack {
 
 	hasher, _ := auth.NewPasswordHasher(bcrypt.MinCost)
 	return &stack{
-		client:  client,
-		tx:      entrepo.NewTxManager(client),
-		users:   entrepo.NewUserRepo(client),
-		refresh: entrepo.NewRefreshTokenRepo(client),
-		venues:  entrepo.NewVenueRepo(client),
-		artists: entrepo.NewArtistRepo(client),
-		events:  entrepo.NewEventRepo(client),
-		audit:   entrepo.NewAuditRepo(client),
-		hasher:  hasher,
+		client:   client,
+		tx:       entrepo.NewTxManager(client),
+		users:    entrepo.NewUserRepo(client),
+		refresh:  entrepo.NewRefreshTokenRepo(client),
+		venues:   entrepo.NewVenueRepo(client),
+		artists:  entrepo.NewArtistRepo(client),
+		events:   entrepo.NewEventRepo(client),
+		checkIns: entrepo.NewCheckInRepo(client),
+		feedback: entrepo.NewFeedbackRepo(client),
+		badges:   entrepo.NewBadgeRepo(client),
+		audit:    entrepo.NewAuditRepo(client),
+		hasher:   hasher,
 	}
 }
 
 func (s *stack) eventService() service.EventService {
-	return service.NewEventService(service.EventDeps{Tx: s.tx, Events: s.events, Venues: s.venues, Artists: s.artists, Audit: s.audit})
+	return service.NewEventService(service.EventDeps{Tx: s.tx, Events: s.events, Venues: s.venues, Artists: s.artists, Users: s.users, Audit: s.audit})
 }
 
 func (s *stack) authService(t *testing.T) service.AuthService {

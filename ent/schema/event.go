@@ -53,6 +53,10 @@ func (Event) Fields() []ent.Field {
 		field.UUID("created_by", uuid.UUID{}).
 			Immutable(),
 		field.UUID("updated_by", uuid.UUID{}),
+		// Assigned partner; must be a user with role=partner (service rule).
+		field.UUID("partner_id", uuid.UUID{}).
+			Optional().
+			Nillable(),
 	}
 }
 
@@ -63,7 +67,13 @@ func (Event) Edges() []ent.Edge {
 			Field("venue_id").
 			Unique().
 			Required(),
+		edge.From("partner", User.Type).
+			Ref("partner_events").
+			Field("partner_id").
+			Unique(),
 		edge.To("lineup", LineupEntry.Type),
+		edge.To("check_ins", CheckIn.Type),
+		edge.To("feedback", Feedback.Type),
 	}
 }
 
@@ -72,5 +82,7 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("venue_id"),
 		index.Fields("publish_state", "status"),
 		index.Fields("scheduled_start_at"),
+		index.Fields("partner_id"),
+		index.Fields("created_by"),
 	}
 }

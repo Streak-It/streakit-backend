@@ -14,22 +14,28 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/niteshs1/streakit-api/ent/checkin"
 	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/feedback"
 	"github.com/niteshs1/streakit-api/ent/lineupentry"
 	"github.com/niteshs1/streakit-api/ent/predicate"
+	"github.com/niteshs1/streakit-api/ent/user"
 	"github.com/niteshs1/streakit-api/ent/venue"
 )
 
 // EventQuery is the builder for querying Event entities.
 type EventQuery struct {
 	config
-	ctx        *QueryContext
-	order      []event.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Event
-	withVenue  *VenueQuery
-	withLineup *LineupEntryQuery
-	modifiers  []func(*sql.Selector)
+	ctx          *QueryContext
+	order        []event.OrderOption
+	inters       []Interceptor
+	predicates   []predicate.Event
+	withVenue    *VenueQuery
+	withPartner  *UserQuery
+	withLineup   *LineupEntryQuery
+	withCheckIns *CheckInQuery
+	withFeedback *FeedbackQuery
+	modifiers    []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -88,6 +94,28 @@ func (_q *EventQuery) QueryVenue() *VenueQuery {
 	return query
 }
 
+// QueryPartner chains the current query on the "partner" edge.
+func (_q *EventQuery) QueryPartner() *UserQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, selector),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, event.PartnerTable, event.PartnerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryLineup chains the current query on the "lineup" edge.
 func (_q *EventQuery) QueryLineup() *LineupEntryQuery {
 	query := (&LineupEntryClient{config: _q.config}).Query()
@@ -103,6 +131,50 @@ func (_q *EventQuery) QueryLineup() *LineupEntryQuery {
 			sqlgraph.From(event.Table, event.FieldID, selector),
 			sqlgraph.To(lineupentry.Table, lineupentry.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, event.LineupTable, event.LineupColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCheckIns chains the current query on the "check_ins" edge.
+func (_q *EventQuery) QueryCheckIns() *CheckInQuery {
+	query := (&CheckInClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, selector),
+			sqlgraph.To(checkin.Table, checkin.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.CheckInsTable, event.CheckInsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryFeedback chains the current query on the "feedback" edge.
+func (_q *EventQuery) QueryFeedback() *FeedbackQuery {
+	query := (&FeedbackClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, selector),
+			sqlgraph.To(feedback.Table, feedback.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.FeedbackTable, event.FeedbackColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -297,13 +369,16 @@ func (_q *EventQuery) Clone() *EventQuery {
 		return nil
 	}
 	return &EventQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]event.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Event{}, _q.predicates...),
-		withVenue:  _q.withVenue.Clone(),
-		withLineup: _q.withLineup.Clone(),
+		config:       _q.config,
+		ctx:          _q.ctx.Clone(),
+		order:        append([]event.OrderOption{}, _q.order...),
+		inters:       append([]Interceptor{}, _q.inters...),
+		predicates:   append([]predicate.Event{}, _q.predicates...),
+		withVenue:    _q.withVenue.Clone(),
+		withPartner:  _q.withPartner.Clone(),
+		withLineup:   _q.withLineup.Clone(),
+		withCheckIns: _q.withCheckIns.Clone(),
+		withFeedback: _q.withFeedback.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -321,6 +396,17 @@ func (_q *EventQuery) WithVenue(opts ...func(*VenueQuery)) *EventQuery {
 	return _q
 }
 
+// WithPartner tells the query-builder to eager-load the nodes that are connected to
+// the "partner" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventQuery) WithPartner(opts ...func(*UserQuery)) *EventQuery {
+	query := (&UserClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPartner = query
+	return _q
+}
+
 // WithLineup tells the query-builder to eager-load the nodes that are connected to
 // the "lineup" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *EventQuery) WithLineup(opts ...func(*LineupEntryQuery)) *EventQuery {
@@ -329,6 +415,28 @@ func (_q *EventQuery) WithLineup(opts ...func(*LineupEntryQuery)) *EventQuery {
 		opt(query)
 	}
 	_q.withLineup = query
+	return _q
+}
+
+// WithCheckIns tells the query-builder to eager-load the nodes that are connected to
+// the "check_ins" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventQuery) WithCheckIns(opts ...func(*CheckInQuery)) *EventQuery {
+	query := (&CheckInClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCheckIns = query
+	return _q
+}
+
+// WithFeedback tells the query-builder to eager-load the nodes that are connected to
+// the "feedback" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventQuery) WithFeedback(opts ...func(*FeedbackQuery)) *EventQuery {
+	query := (&FeedbackClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withFeedback = query
 	return _q
 }
 
@@ -410,9 +518,12 @@ func (_q *EventQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Event,
 	var (
 		nodes       = []*Event{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [5]bool{
 			_q.withVenue != nil,
+			_q.withPartner != nil,
 			_q.withLineup != nil,
+			_q.withCheckIns != nil,
+			_q.withFeedback != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -442,10 +553,30 @@ func (_q *EventQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Event,
 			return nil, err
 		}
 	}
+	if query := _q.withPartner; query != nil {
+		if err := _q.loadPartner(ctx, query, nodes, nil,
+			func(n *Event, e *User) { n.Edges.Partner = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withLineup; query != nil {
 		if err := _q.loadLineup(ctx, query, nodes,
 			func(n *Event) { n.Edges.Lineup = []*LineupEntry{} },
 			func(n *Event, e *LineupEntry) { n.Edges.Lineup = append(n.Edges.Lineup, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCheckIns; query != nil {
+		if err := _q.loadCheckIns(ctx, query, nodes,
+			func(n *Event) { n.Edges.CheckIns = []*CheckIn{} },
+			func(n *Event, e *CheckIn) { n.Edges.CheckIns = append(n.Edges.CheckIns, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withFeedback; query != nil {
+		if err := _q.loadFeedback(ctx, query, nodes,
+			func(n *Event) { n.Edges.Feedback = []*Feedback{} },
+			func(n *Event, e *Feedback) { n.Edges.Feedback = append(n.Edges.Feedback, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -481,6 +612,38 @@ func (_q *EventQuery) loadVenue(ctx context.Context, query *VenueQuery, nodes []
 	}
 	return nil
 }
+func (_q *EventQuery) loadPartner(ctx context.Context, query *UserQuery, nodes []*Event, init func(*Event), assign func(*Event, *User)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Event)
+	for i := range nodes {
+		if nodes[i].PartnerID == nil {
+			continue
+		}
+		fk := *nodes[i].PartnerID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(user.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "partner_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *EventQuery) loadLineup(ctx context.Context, query *LineupEntryQuery, nodes []*Event, init func(*Event), assign func(*Event, *LineupEntry)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Event)
@@ -496,6 +659,66 @@ func (_q *EventQuery) loadLineup(ctx context.Context, query *LineupEntryQuery, n
 	}
 	query.Where(predicate.LineupEntry(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(event.LineupColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EventID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EventQuery) loadCheckIns(ctx context.Context, query *CheckInQuery, nodes []*Event, init func(*Event), assign func(*Event, *CheckIn)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Event)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(checkin.FieldEventID)
+	}
+	query.Where(predicate.CheckIn(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(event.CheckInsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EventID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EventQuery) loadFeedback(ctx context.Context, query *FeedbackQuery, nodes []*Event, init func(*Event), assign func(*Event, *Feedback)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Event)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(feedback.FieldEventID)
+	}
+	query.Where(predicate.Feedback(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(event.FeedbackColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -542,6 +765,9 @@ func (_q *EventQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withVenue != nil {
 			_spec.Node.AddColumnOnce(event.FieldVenueID)
+		}
+		if _q.withPartner != nil {
+			_spec.Node.AddColumnOnce(event.FieldPartnerID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

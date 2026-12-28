@@ -14,10 +14,13 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/niteshs1/streakit-api/ent/artist"
 	"github.com/niteshs1/streakit-api/ent/auditlog"
+	"github.com/niteshs1/streakit-api/ent/checkin"
 	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/feedback"
 	"github.com/niteshs1/streakit-api/ent/lineupentry"
 	"github.com/niteshs1/streakit-api/ent/refreshtoken"
 	"github.com/niteshs1/streakit-api/ent/user"
+	"github.com/niteshs1/streakit-api/ent/userbadge"
 	"github.com/niteshs1/streakit-api/ent/venue"
 )
 
@@ -81,10 +84,13 @@ func checkColumn(t, c string) error {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			artist.Table:       artist.ValidColumn,
 			auditlog.Table:     auditlog.ValidColumn,
+			checkin.Table:      checkin.ValidColumn,
 			event.Table:        event.ValidColumn,
+			feedback.Table:     feedback.ValidColumn,
 			lineupentry.Table:  lineupentry.ValidColumn,
 			refreshtoken.Table: refreshtoken.ValidColumn,
 			user.Table:         user.ValidColumn,
+			userbadge.Table:    userbadge.ValidColumn,
 			venue.Table:        venue.ValidColumn,
 		})
 	})

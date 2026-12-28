@@ -72,6 +72,7 @@ type Event struct {
 	Version          int
 	CreatedBy        uuid.UUID
 	UpdatedBy        uuid.UUID
+	PartnerID        *uuid.UUID // nil until a partner is assigned
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	// Lineup is populated by detail reads, nil on list reads.

@@ -44,10 +44,18 @@ const (
 	FieldCreatedBy = "created_by"
 	// FieldUpdatedBy holds the string denoting the updated_by field in the database.
 	FieldUpdatedBy = "updated_by"
+	// FieldPartnerID holds the string denoting the partner_id field in the database.
+	FieldPartnerID = "partner_id"
 	// EdgeVenue holds the string denoting the venue edge name in mutations.
 	EdgeVenue = "venue"
+	// EdgePartner holds the string denoting the partner edge name in mutations.
+	EdgePartner = "partner"
 	// EdgeLineup holds the string denoting the lineup edge name in mutations.
 	EdgeLineup = "lineup"
+	// EdgeCheckIns holds the string denoting the check_ins edge name in mutations.
+	EdgeCheckIns = "check_ins"
+	// EdgeFeedback holds the string denoting the feedback edge name in mutations.
+	EdgeFeedback = "feedback"
 	// Table holds the table name of the event in the database.
 	Table = "events"
 	// VenueTable is the table that holds the venue relation/edge.
@@ -57,6 +65,13 @@ const (
 	VenueInverseTable = "venues"
 	// VenueColumn is the table column denoting the venue relation/edge.
 	VenueColumn = "venue_id"
+	// PartnerTable is the table that holds the partner relation/edge.
+	PartnerTable = "events"
+	// PartnerInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	PartnerInverseTable = "users"
+	// PartnerColumn is the table column denoting the partner relation/edge.
+	PartnerColumn = "partner_id"
 	// LineupTable is the table that holds the lineup relation/edge.
 	LineupTable = "lineup_entries"
 	// LineupInverseTable is the table name for the LineupEntry entity.
@@ -64,6 +79,20 @@ const (
 	LineupInverseTable = "lineup_entries"
 	// LineupColumn is the table column denoting the lineup relation/edge.
 	LineupColumn = "event_id"
+	// CheckInsTable is the table that holds the check_ins relation/edge.
+	CheckInsTable = "check_ins"
+	// CheckInsInverseTable is the table name for the CheckIn entity.
+	// It exists in this package in order to avoid circular dependency with the "checkin" package.
+	CheckInsInverseTable = "check_ins"
+	// CheckInsColumn is the table column denoting the check_ins relation/edge.
+	CheckInsColumn = "event_id"
+	// FeedbackTable is the table that holds the feedback relation/edge.
+	FeedbackTable = "feedback"
+	// FeedbackInverseTable is the table name for the Feedback entity.
+	// It exists in this package in order to avoid circular dependency with the "feedback" package.
+	FeedbackInverseTable = "feedback"
+	// FeedbackColumn is the table column denoting the feedback relation/edge.
+	FeedbackColumn = "event_id"
 )
 
 // Columns holds all SQL columns for event fields.
@@ -83,6 +112,7 @@ var Columns = []string{
 	FieldVersion,
 	FieldCreatedBy,
 	FieldUpdatedBy,
+	FieldPartnerID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -245,10 +275,22 @@ func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedBy, opts...).ToFunc()
 }
 
+// ByPartnerID orders the results by the partner_id field.
+func ByPartnerID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPartnerID, opts...).ToFunc()
+}
+
 // ByVenueField orders the results by venue field.
 func ByVenueField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newVenueStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByPartnerField orders the results by partner field.
+func ByPartnerField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPartnerStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -265,6 +307,34 @@ func ByLineup(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newLineupStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCheckInsCount orders the results by check_ins count.
+func ByCheckInsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCheckInsStep(), opts...)
+	}
+}
+
+// ByCheckIns orders the results by check_ins terms.
+func ByCheckIns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCheckInsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByFeedbackCount orders the results by feedback count.
+func ByFeedbackCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newFeedbackStep(), opts...)
+	}
+}
+
+// ByFeedback orders the results by feedback terms.
+func ByFeedback(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFeedbackStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newVenueStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -272,10 +342,31 @@ func newVenueStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, VenueTable, VenueColumn),
 	)
 }
+func newPartnerStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PartnerInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, PartnerTable, PartnerColumn),
+	)
+}
 func newLineupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(LineupInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, LineupTable, LineupColumn),
+	)
+}
+func newCheckInsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CheckInsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CheckInsTable, CheckInsColumn),
+	)
+}
+func newFeedbackStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FeedbackInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, FeedbackTable, FeedbackColumn),
 	)
 }

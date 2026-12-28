@@ -15,6 +15,7 @@ import (
 // Audit actions.
 const (
 	ActionAuthLogin          = "auth.login"
+	ActionAuthRegister       = "auth.register"
 	ActionAuthPasswordChange = "auth.password_change"
 	ActionUserBootstrap      = "user.bootstrap"
 	ActionUserCreate         = "user.create"
@@ -38,6 +39,16 @@ const (
 	ActionEventCancel        = "event.cancel"
 	ActionEventPostpone      = "event.postpone"
 	ActionEventRestore       = "event.restore"
+	ActionEventPartnerAssign = "event.partner_assign"
+	ActionPartnerCreate      = "partner.create"
+	ActionPartnerUpdate      = "partner.update"
+	ActionPartnerBlock       = "partner.block"
+	ActionPartnerUnblock     = "partner.unblock"
+	ActionAttendeeBlock      = "attendee.block"
+	ActionAttendeeUnblock    = "attendee.unblock"
+	ActionCheckInCreate      = "check_in.create"
+	ActionFeedbackCreate     = "feedback.create"
+	ActionBadgeAward         = "badge.award"
 )
 
 // auditor writes audit rows. Call it with the transactional ctx so the
@@ -120,7 +131,15 @@ func eventSnapshot(e *domain.Event) map[string]any {
 		"ticket_url":         e.TicketURL,
 		"publish_state":      string(e.PublishState),
 		"status":             string(e.Status),
+		"partner_id":         uuidValue(e.PartnerID),
 	}
+}
+
+func uuidValue(id *uuid.UUID) any {
+	if id == nil {
+		return nil
+	}
+	return id.String()
 }
 
 func lineupSnapshot(entries []domain.LineupEntry) map[string]any {

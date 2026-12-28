@@ -11,6 +11,7 @@ import (
 
 	"github.com/niteshs1/streakit-api/internal/apperror"
 	"github.com/niteshs1/streakit-api/internal/domain"
+	"github.com/niteshs1/streakit-api/internal/repository"
 )
 
 // Clock returns the current time; injectable for tests.
@@ -35,6 +36,84 @@ func requireSuperAdmin(a domain.Actor) error {
 		return apperror.Forbidden("Only a super admin can perform this action")
 	}
 	return nil
+}
+
+func requireStaff(a domain.Actor) error {
+	if !a.IsStaff() {
+		return apperror.Forbidden("")
+	}
+	return nil
+}
+
+func requireAttendee(a domain.Actor) error {
+	if a.Role != domain.RoleAttendee {
+		return apperror.Forbidden("")
+	}
+	return nil
+}
+
+func requireStaffOrPartner(a domain.Actor) error {
+	if !a.IsStaff() && a.Role != domain.RolePartner {
+		return apperror.Forbidden("")
+	}
+	return nil
+}
+
+// ---- Scope: who may see which row ----
+//
+// Out-of-scope rows are reported as not_found, never forbidden, so callers
+// cannot probe which IDs exist.
+
+// eventVisibleToStaff allows super admins everything and admins their own.
+func eventVisibleToStaff(actor domain.Actor, e *domain.Event) error {
+	if actor.IsSuperAdmin() || (actor.IsAdmin() && e.CreatedBy == actor.ID) {
+		return nil
+	}
+	return apperror.NotFound("Event")
+}
+
+// eventVisible is the read rule for every role. Keep it in step with
+// scopeEvents, which applies the same rule to lists.
+func eventVisible(actor domain.Actor, e *domain.Event) error {
+	switch actor.Role {
+	case domain.RolePartner:
+		if e.PartnerID != nil && *e.PartnerID == actor.ID {
+			return nil
+		}
+	case domain.RoleAttendee:
+		if e.PublishState == domain.Published {
+			return nil
+		}
+	default:
+		return eventVisibleToStaff(actor, e)
+	}
+	return apperror.NotFound("Event")
+}
+
+// scopeEvents narrows a list filter to the events the actor may read.
+func scopeEvents(actor domain.Actor, f *repository.EventFilter) error {
+	switch actor.Role {
+	case domain.RoleSuperAdmin:
+	case domain.RoleAdmin:
+		f.CreatedBy = &actor.ID
+	case domain.RolePartner:
+		f.PartnerID = &actor.ID
+	case domain.RoleAttendee:
+		f.PublishState = ptr(domain.Published)
+	default:
+		return apperror.Forbidden("")
+	}
+	return nil
+}
+
+// partnerVisibleToStaff allows super admins every partner and admins the
+// partners they created. Non-partner accounts are never visible.
+func partnerVisibleToStaff(actor domain.Actor, u *domain.User) error {
+	if u.Role == domain.RolePartner &&
+		(actor.IsSuperAdmin() || (actor.IsAdmin() && u.CreatedBy != nil && *u.CreatedBy == actor.ID)) {
+		return nil
+	}
+	return apperror.NotFound(partnerEntity)
 }
 
 func normalizeEmail(s string) string {

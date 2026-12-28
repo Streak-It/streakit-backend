@@ -33,7 +33,7 @@ type HealthStatus struct {
 // database blips.
 //
 //	@Summary	Liveness probe
-//	@Tags		health
+//	@Tags		Public - Health
 //	@Produce	json
 //	@Success	200	{object}	response.Success{data=handler.HealthStatus}
 //	@Router		/health [get]
@@ -44,7 +44,7 @@ func (h *HealthHandler) Live(c *gin.Context) {
 // Ready reports whether the service can serve traffic (dependencies reachable).
 //
 //	@Summary	Readiness probe
-//	@Tags		health
+//	@Tags		Public - Health
 //	@Produce	json
 //	@Success	200	{object}	response.Success{data=handler.HealthStatus}
 //	@Failure	503	{object}	response.Success{data=handler.HealthStatus}

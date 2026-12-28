@@ -43,10 +43,13 @@ type PostponeInput struct {
 	ExpectedEndAt    *time.Time
 }
 
+// EventService manages events. List and Get work for every role and return
+// only what that role may see. All writes are staff-only, and an admin can
+// only touch events they created; anything else is not_found.
 type EventService interface {
 	Create(ctx context.Context, actor domain.Actor, in CreateEventInput) (*domain.Event, error)
-	List(ctx context.Context, f repository.EventFilter) (domain.PageResult[domain.Event], error)
-	Get(ctx context.Context, id uuid.UUID) (*domain.Event, error)
+	List(ctx context.Context, actor domain.Actor, f repository.EventFilter) (domain.PageResult[domain.Event], error)
+	Get(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error)
 	Update(ctx context.Context, actor domain.Actor, id uuid.UUID, in UpdateEventInput) (*domain.Event, error)
 	ReplaceLineup(ctx context.Context, actor domain.Actor, id uuid.UUID, entries []repository.LineupInput) (*domain.Event, error)
 	Publish(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error)
@@ -54,6 +57,8 @@ type EventService interface {
 	Cancel(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error)
 	Postpone(ctx context.Context, actor domain.Actor, id uuid.UUID, in PostponeInput) (*domain.Event, error)
 	Restore(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error)
+	// AssignPartner sets the event's partner; nil clears it.
+	AssignPartner(ctx context.Context, actor domain.Actor, id uuid.UUID, partnerID *uuid.UUID) (*domain.Event, error)
 }
 
 type EventDeps struct {
@@ -61,6 +66,7 @@ type EventDeps struct {
 	Events  repository.EventRepository
 	Venues  repository.VenueRepository
 	Artists repository.ArtistRepository
+	Users   repository.UserRepository
 	Audit   repository.AuditRepository
 }
 
@@ -129,6 +135,9 @@ func utc(t *time.Time) *time.Time {
 // ---- CRUD ----
 
 func (s *eventService) Create(ctx context.Context, actor domain.Actor, in CreateEventInput) (*domain.Event, error) {
+	if err := requireStaff(actor); err != nil {
+		return nil, err
+	}
 	in.TicketURL = strings.TrimSpace(in.TicketURL)
 	errs := validateTimes(in.DoorsOpenAt, in.ScheduledStartAt, in.ExpectedEndAt)
 	errs.add(validateTicketURL(in.TicketURL))
@@ -166,18 +175,40 @@ func (s *eventService) Create(ctx context.Context, actor domain.Actor, in Create
 	return created, err
 }
 
-func (s *eventService) List(ctx context.Context, f repository.EventFilter) (domain.PageResult[domain.Event], error) {
+func (s *eventService) List(ctx context.Context, actor domain.Actor, f repository.EventFilter) (domain.PageResult[domain.Event], error) {
 	page, err := normalizePage(f.PageRequest, eventSorts, "-created_at")
 	if err != nil {
 		return domain.PageResult[domain.Event]{}, err
 	}
 	f.PageRequest = page
+	if err := scopeEvents(actor, &f); err != nil {
+		return domain.PageResult[domain.Event]{}, err
+	}
 	res, err := s.Events.List(ctx, f)
 	return toPage(res), err
 }
 
-func (s *eventService) Get(ctx context.Context, id uuid.UUID) (*domain.Event, error) {
-	return s.Events.GetByID(ctx, id)
+func (s *eventService) Get(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error) {
+	e, err := s.Events.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := eventVisible(actor, e); err != nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+// lockForWrite loads and locks an event the actor may modify.
+func (s *eventService) lockForWrite(ctx context.Context, actor domain.Actor, id uuid.UUID) (*domain.Event, error) {
+	e, err := s.Events.LockByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := eventVisibleToStaff(actor, e); err != nil {
+		return nil, err
+	}
+	return e, nil
 }
 
 func (s *eventService) Update(ctx context.Context, actor domain.Actor, id uuid.UUID, in UpdateEventInput) (*domain.Event, error) {
@@ -187,7 +218,7 @@ func (s *eventService) Update(ctx context.Context, actor domain.Actor, id uuid.U
 
 	var updated *domain.Event
 	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := s.Events.LockByID(ctx, id)
+		cur, err := s.lockForWrite(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -275,7 +306,7 @@ func (s *eventService) ReplaceLineup(ctx context.Context, actor domain.Actor, id
 
 	var result *domain.Event
 	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := s.Events.LockByID(ctx, id)
+		cur, err := s.lockForWrite(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -341,7 +372,7 @@ func (s *eventService) transition(
 ) (*domain.Event, error) {
 	var updated *domain.Event
 	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := s.Events.LockByID(ctx, id)
+		cur, err := s.lockForWrite(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -458,4 +489,47 @@ func (s *eventService) Restore(ctx context.Context, actor domain.Actor, id uuid.
 			upd.Status = ptr(domain.EventScheduled)
 			return nil
 		})
+}
+
+// ---- Partner assignment ----
+
+func (s *eventService) AssignPartner(ctx context.Context, actor domain.Actor, id uuid.UUID, partnerID *uuid.UUID) (*domain.Event, error) {
+	var updated *domain.Event
+	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
+		cur, err := s.lockForWrite(ctx, actor, id)
+		if err != nil {
+			return err
+		}
+		if partnerID != nil {
+			if err := s.requireAssignablePartner(ctx, actor, *partnerID); err != nil {
+				return err
+			}
+		}
+		if updated, err = s.Events.SetPartner(ctx, id, cur.Version, partnerID, actor.ID); err != nil {
+			return err
+		}
+		return s.audit.record(ctx, &actor.ID, ActionEventPartnerAssign, domain.EntityEvent, id, eventSnapshot(cur), eventSnapshot(updated))
+	})
+	return updated, err
+}
+
+// requireAssignablePartner checks that the partner exists, is in the actor's
+// scope and is active. The row lock stops a concurrent block from slipping in
+// between this check and the assignment.
+func (s *eventService) requireAssignablePartner(ctx context.Context, actor domain.Actor, partnerID uuid.UUID) error {
+	p, err := s.Users.LockByID(ctx, partnerID)
+	if err == nil {
+		err = partnerVisibleToStaff(actor, p)
+	}
+	if apperror.HasCode(err, apperror.CodeNotFound) {
+		// Same answer for "missing", "not a partner" and "someone else's".
+		return apperror.Field("partner_id", "partner not found")
+	}
+	if err != nil {
+		return err
+	}
+	if !p.IsActive() {
+		return apperror.Field("partner_id", "partner is blocked")
+	}
+	return nil
 }

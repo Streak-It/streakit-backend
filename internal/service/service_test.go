@@ -32,6 +32,11 @@ type env struct {
 	venues  service.VenueService
 	artists service.ArtistService
 	events  service.EventService
+
+	partners   service.PartnerService
+	attendees  service.AttendeeAdminService
+	engagement service.EngagementService
+	now        time.Time // clock used by engagement; tests move it freely
 }
 
 func newEnv(t *testing.T) *env {
@@ -53,7 +58,14 @@ func newEnv(t *testing.T) *env {
 	e.team = service.NewTeamService(service.TeamDeps{Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit, Hasher: hasher})
 	e.venues = service.NewVenueService(service.VenueDeps{Tx: r.Tx, Venues: r.Venues, Audit: r.Audit})
 	e.artists = service.NewArtistService(service.ArtistDeps{Tx: r.Tx, Artists: r.Artists, Audit: r.Audit})
-	e.events = service.NewEventService(service.EventDeps{Tx: r.Tx, Events: r.Events, Venues: r.Venues, Artists: r.Artists, Audit: r.Audit})
+	e.events = service.NewEventService(service.EventDeps{Tx: r.Tx, Events: r.Events, Venues: r.Venues, Artists: r.Artists, Users: r.Users, Audit: r.Audit})
+	e.partners = service.NewPartnerService(service.PartnerDeps{Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit, Hasher: hasher})
+	e.attendees = service.NewAttendeeAdminService(service.AttendeeAdminDeps{Tx: r.Tx, Users: r.Users, CheckIns: r.CheckIns, RefreshTokens: r.RefreshTokens, Audit: r.Audit})
+	e.now = time.Date(2027, 1, 1, 20, 30, 0, 0, time.UTC)
+	e.engagement = service.NewEngagementService(service.EngagementDeps{
+		Tx: r.Tx, Users: r.Users, Events: r.Events, CheckIns: r.CheckIns, Feedback: r.Feedback, Badges: r.Badges, Audit: r.Audit,
+		Clock: func() time.Time { return e.now },
+	})
 	return e
 }
 
@@ -533,7 +545,7 @@ func TestEvent_PublishRejectsRetiredVenueAndMissingStart(t *testing.T) {
 	if _, err := e.events.ReplaceLineup(ctx, f.actor, f.event.ID, []repository.LineupInput{{ArtistID: f.artist.ID, Billing: domain.Headliner}}); err != nil {
 		t.Fatal(err)
 	}
-	cur, _ := e.events.Get(ctx, f.event.ID)
+	cur, _ := e.events.Get(ctx, f.actor, f.event.ID)
 	if _, err := e.events.Update(ctx, f.actor, f.event.ID, service.UpdateEventInput{Version: cur.Version, ScheduledStartAt: patch.Null[time.Time]()}); err != nil {
 		t.Fatal(err)
 	}

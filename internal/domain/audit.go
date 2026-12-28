@@ -8,10 +8,13 @@ import (
 
 // Entity types used in the audit log.
 const (
-	EntityUser   = "user"
-	EntityVenue  = "venue"
-	EntityArtist = "artist"
-	EntityEvent  = "event"
+	EntityUser     = "user"
+	EntityVenue    = "venue"
+	EntityArtist   = "artist"
+	EntityEvent    = "event"
+	EntityCheckIn  = "check_in"
+	EntityFeedback = "feedback"
+	EntityBadge    = "badge"
 )
 
 type AuditEntry struct {

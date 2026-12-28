@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -66,6 +67,52 @@ var (
 			},
 		},
 	}
+	// CheckInsColumns holds the columns for the "check_ins" table.
+	CheckInsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "checked_in_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "event_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// CheckInsTable holds the schema information for the "check_ins" table.
+	CheckInsTable = &schema.Table{
+		Name:       "check_ins",
+		Columns:    CheckInsColumns,
+		PrimaryKey: []*schema.Column{CheckInsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "check_ins_events_check_ins",
+				Columns:    []*schema.Column{CheckInsColumns[4]},
+				RefColumns: []*schema.Column{EventsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "check_ins_users_check_ins",
+				Columns:    []*schema.Column{CheckInsColumns[5]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "checkin_user_id_event_id",
+				Unique:  true,
+				Columns: []*schema.Column{CheckInsColumns[5], CheckInsColumns[4]},
+			},
+			{
+				Name:    "checkin_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{CheckInsColumns[5]},
+			},
+			{
+				Name:    "checkin_event_id",
+				Unique:  false,
+				Columns: []*schema.Column{CheckInsColumns[4]},
+			},
+		},
+	}
 	// EventsColumns holds the columns for the "events" table.
 	EventsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -82,6 +129,7 @@ var (
 		{Name: "version", Type: field.TypeInt, Default: 1},
 		{Name: "created_by", Type: field.TypeUUID},
 		{Name: "updated_by", Type: field.TypeUUID},
+		{Name: "partner_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "venue_id", Type: field.TypeUUID},
 	}
 	// EventsTable holds the schema information for the "events" table.
@@ -91,8 +139,14 @@ var (
 		PrimaryKey: []*schema.Column{EventsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "events_venues_events",
+				Symbol:     "events_users_partner_events",
 				Columns:    []*schema.Column{EventsColumns[14]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "events_venues_events",
+				Columns:    []*schema.Column{EventsColumns[15]},
 				RefColumns: []*schema.Column{VenuesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -101,7 +155,7 @@ var (
 			{
 				Name:    "event_venue_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[14]},
+				Columns: []*schema.Column{EventsColumns[15]},
 			},
 			{
 				Name:    "event_publish_state_status",
@@ -112,6 +166,58 @@ var (
 				Name:    "event_scheduled_start_at",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6]},
+			},
+			{
+				Name:    "event_partner_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[14]},
+			},
+			{
+				Name:    "event_created_by",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[12]},
+			},
+		},
+	}
+	// FeedbackColumns holds the columns for the "feedback" table.
+	FeedbackColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "rating", Type: field.TypeInt},
+		{Name: "comment", Type: field.TypeString, Nullable: true, Size: 1000},
+		{Name: "event_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// FeedbackTable holds the schema information for the "feedback" table.
+	FeedbackTable = &schema.Table{
+		Name:       "feedback",
+		Columns:    FeedbackColumns,
+		PrimaryKey: []*schema.Column{FeedbackColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "feedback_events_feedback",
+				Columns:    []*schema.Column{FeedbackColumns[5]},
+				RefColumns: []*schema.Column{EventsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "feedback_users_feedback",
+				Columns:    []*schema.Column{FeedbackColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "feedback_user_id_event_id",
+				Unique:  true,
+				Columns: []*schema.Column{FeedbackColumns[6], FeedbackColumns[5]},
+			},
+			{
+				Name:    "feedback_event_id",
+				Unique:  false,
+				Columns: []*schema.Column{FeedbackColumns[5]},
 			},
 		},
 	}
@@ -196,9 +302,14 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "email", Type: field.TypeString, Unique: true, Size: 255},
 		{Name: "password_hash", Type: field.TypeString},
-		{Name: "role", Type: field.TypeEnum, Enums: []string{"super_admin", "admin"}, Default: "admin"},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"super_admin", "admin", "partner", "attendee"}, Default: "admin"},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "blocked"}, Default: "active"},
 		{Name: "last_login_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "points", Type: field.TypeInt, Default: 0},
+		{Name: "current_streak", Type: field.TypeInt, Default: 0},
+		{Name: "longest_streak", Type: field.TypeInt, Default: 0},
+		{Name: "last_check_in_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "timestamptz"}},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -210,6 +321,46 @@ var (
 				Name:    "user_role_status",
 				Unique:  false,
 				Columns: []*schema.Column{UsersColumns[6], UsersColumns[7]},
+			},
+			{
+				Name:    "user_created_by",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[9]},
+			},
+			{
+				Name:    "user_role_created_by",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[6], UsersColumns[9]},
+			},
+		},
+	}
+	// UserBadgesColumns holds the columns for the "user_badges" table.
+	UserBadgesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "badge_code", Type: field.TypeEnum, Enums: []string{"first_checkin", "streak_3", "streak_7", "events_10", "first_feedback"}},
+		{Name: "awarded_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// UserBadgesTable holds the schema information for the "user_badges" table.
+	UserBadgesTable = &schema.Table{
+		Name:       "user_badges",
+		Columns:    UserBadgesColumns,
+		PrimaryKey: []*schema.Column{UserBadgesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_badges_users_badges",
+				Columns:    []*schema.Column{UserBadgesColumns[5]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "userbadge_user_id_badge_code",
+				Unique:  true,
+				Columns: []*schema.Column{UserBadgesColumns[5], UserBadgesColumns[3]},
 			},
 		},
 	}
@@ -248,17 +399,29 @@ var (
 	Tables = []*schema.Table{
 		ArtistsTable,
 		AuditLogsTable,
+		CheckInsTable,
 		EventsTable,
+		FeedbackTable,
 		LineupEntriesTable,
 		RefreshTokensTable,
 		UsersTable,
+		UserBadgesTable,
 		VenuesTable,
 	}
 )
 
 func init() {
-	EventsTable.ForeignKeys[0].RefTable = VenuesTable
+	CheckInsTable.ForeignKeys[0].RefTable = EventsTable
+	CheckInsTable.ForeignKeys[1].RefTable = UsersTable
+	EventsTable.ForeignKeys[0].RefTable = UsersTable
+	EventsTable.ForeignKeys[1].RefTable = VenuesTable
+	FeedbackTable.ForeignKeys[0].RefTable = EventsTable
+	FeedbackTable.ForeignKeys[1].RefTable = UsersTable
+	FeedbackTable.Annotation = &entsql.Annotation{
+		Table: "feedback",
+	}
 	LineupEntriesTable.ForeignKeys[0].RefTable = ArtistsTable
 	LineupEntriesTable.ForeignKeys[1].RefTable = EventsTable
 	RefreshTokensTable.ForeignKeys[0].RefTable = UsersTable
+	UserBadgesTable.ForeignKeys[0].RefTable = UsersTable
 }

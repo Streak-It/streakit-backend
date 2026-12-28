@@ -236,6 +236,7 @@ type EventResponse struct {
 	Version          int                 `json:"version" example:"1"`
 	CreatedBy        uuid.UUID           `json:"created_by"`
 	UpdatedBy        uuid.UUID           `json:"updated_by"`
+	PartnerID        *uuid.UUID          `json:"partner_id"`
 	CreatedAt        time.Time           `json:"created_at"`
 	UpdatedAt        time.Time           `json:"updated_at"`
 }
@@ -260,7 +261,7 @@ func ToEvent(e *domain.Event) EventResponse {
 		ID: e.ID, VenueID: e.VenueID, Title: e.Title, Description: e.Description,
 		DoorsOpenAt: utcPtr(e.DoorsOpenAt), ScheduledStartAt: utcPtr(e.ScheduledStartAt), ExpectedEndAt: utcPtr(e.ExpectedEndAt),
 		TicketURL: e.TicketURL, PublishState: e.PublishState, Status: e.Status, Version: e.Version,
-		CreatedBy: e.CreatedBy, UpdatedBy: e.UpdatedBy,
+		CreatedBy: e.CreatedBy, UpdatedBy: e.UpdatedBy, PartnerID: e.PartnerID,
 		CreatedAt: e.CreatedAt.UTC(), UpdatedAt: e.UpdatedAt.UTC(),
 	}
 }
@@ -286,7 +287,7 @@ func ToEventPage(p domain.PageResult[domain.Event]) response.Page[EventResponse]
 
 type AuditListQuery struct {
 	PageQuery
-	EntityType string     `form:"entity_type" binding:"omitempty,oneof=user venue artist event" enums:"user,venue,artist,event"`
+	EntityType string     `form:"entity_type" binding:"omitempty,oneof=user venue artist event check_in feedback badge" enums:"user,venue,artist,event,check_in,feedback,badge"`
 	EntityID   string     `form:"entity_id" binding:"omitempty,uuid" format:"uuid"`
 	ActorID    string     `form:"actor_id" binding:"omitempty,uuid" format:"uuid"`
 	From       *time.Time `form:"from" time_format:"2006-01-02T15:04:05Z07:00" format:"date-time"`

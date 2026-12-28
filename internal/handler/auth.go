@@ -19,11 +19,44 @@ func NewAuthHandler(svc service.AuthService, cookies CookieConfig) *AuthHandler 
 	return &AuthHandler{svc: svc, cookies: cookies}
 }
 
+// Register
+//
+//	@Summary		Register as an attendee
+//	@Description	Public. Always creates an `attendee` account and logs it in by setting the same HttpOnly cookies as login. Shares the login rate limits.
+//	@Tags			Public - Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		dto.RegisterRequest	true	"New account"
+//	@Success		201		{object}	response.Success{data=dto.ProfileResponse}
+//	@Header			201		{string}	Set-Cookie			"access_token and refresh_token (HttpOnly)"
+//	@Failure		409		{object}	response.Failure	"email already in use"
+//	@Failure		422		{object}	response.Failure	"validation_error"
+//	@Failure		429		{object}	response.Failure	"rate_limited"
+//	@Router			/auth/register [post]
+func (h *AuthHandler) Register(c *gin.Context) {
+	var req dto.RegisterRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	u, session, err := h.svc.Register(c.Request.Context(), service.RegisterInput{
+		Name:     req.Name,
+		Email:    req.Email,
+		Password: req.Password,
+		ClientIP: c.ClientIP(),
+	})
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	h.cookies.setSession(c, session)
+	response.Created(c, "Registered", dto.ToProfile(u))
+}
+
 // Login
 //
 //	@Summary		Log in with email and password
 //	@Description	Sets HttpOnly `access_token` and `refresh_token` cookies. Tokens are never returned in the body.
-//	@Tags			auth
+//	@Tags			Public - Auth
 //	@Accept			json
 //	@Produce		json
 //	@Param			body	body		dto.LoginRequest	true	"Credentials"
@@ -55,7 +88,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 //
 //	@Summary		Rotate the session
 //	@Description	Uses the `refresh_token` cookie; issues new access and refresh cookies. Reusing an old refresh token revokes all sessions of that user.
-//	@Tags			auth
+//	@Tags			Public - Auth
 //	@Accept			json
 //	@Produce		json
 //	@Success		200	{object}	response.Success{data=dto.ProfileResponse}
@@ -79,7 +112,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 //
 //	@Summary		Log out
 //	@Description	Revokes the current refresh token and clears both cookies. Works even if the access token has expired.
-//	@Tags			auth
+//	@Tags			Public - Auth
 //	@Accept			json
 //	@Produce		json
 //	@Success		200	{object}	response.Success
@@ -98,7 +131,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 // Me
 //
 //	@Summary	Current user
-//	@Tags		auth
+//	@Tags		Any logged-in user - My account
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Success	200	{object}	response.Success{data=dto.ProfileResponse}
@@ -112,7 +145,7 @@ func (h *AuthHandler) Me(c *gin.Context) {
 //
 //	@Summary		Change own password
 //	@Description	Revokes every refresh token of the caller and clears the session cookies; log in again afterwards.
-//	@Tags			auth
+//	@Tags			Any logged-in user - My account
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth

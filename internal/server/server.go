@@ -53,6 +53,9 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, logger *slog.
 	venues := entrepo.NewVenueRepo(db.Ent)
 	artists := entrepo.NewArtistRepo(db.Ent)
 	events := entrepo.NewEventRepo(db.Ent)
+	checkIns := entrepo.NewCheckInRepo(db.Ent)
+	feedback := entrepo.NewFeedbackRepo(db.Ent)
+	badges := entrepo.NewBadgeRepo(db.Ent)
 	audit := entrepo.NewAuditRepo(db.Ent)
 
 	// ---- Services ----
@@ -67,7 +70,12 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, logger *slog.
 	teamSvc := service.NewTeamService(service.TeamDeps{Tx: tx, Users: users, RefreshTokens: refresh, Audit: audit, Hasher: hasher})
 	venueSvc := service.NewVenueService(service.VenueDeps{Tx: tx, Venues: venues, Audit: audit})
 	artistSvc := service.NewArtistService(service.ArtistDeps{Tx: tx, Artists: artists, Audit: audit})
-	eventSvc := service.NewEventService(service.EventDeps{Tx: tx, Events: events, Venues: venues, Artists: artists, Audit: audit})
+	eventSvc := service.NewEventService(service.EventDeps{Tx: tx, Events: events, Venues: venues, Artists: artists, Users: users, Audit: audit})
+	partnerSvc := service.NewPartnerService(service.PartnerDeps{Tx: tx, Users: users, RefreshTokens: refresh, Audit: audit, Hasher: hasher})
+	attendeeSvc := service.NewAttendeeAdminService(service.AttendeeAdminDeps{Tx: tx, Users: users, CheckIns: checkIns, RefreshTokens: refresh, Audit: audit})
+	engagementSvc := service.NewEngagementService(service.EngagementDeps{
+		Tx: tx, Users: users, Events: events, CheckIns: checkIns, Feedback: feedback, Badges: badges, Audit: audit,
+	})
 	auditSvc := service.NewAuditService(audit)
 
 	if err := authSvc.Bootstrap(ctx, service.BootstrapInput{
@@ -81,13 +89,17 @@ func New(ctx context.Context, cfg *config.Config, db *database.DB, logger *slog.
 	// ---- HTTP ----
 	cookies := handler.CookieConfig{Secure: cfg.Auth.CookieSecure, Domain: cfg.Auth.CookieDomain}
 	router, err := NewRouter(cfg.App, logger, routes.Handlers{
-		Health: handler.NewHealthHandler(db),
-		Auth:   handler.NewAuthHandler(authSvc, cookies),
-		Team:   handler.NewTeamHandler(teamSvc),
-		Venue:  handler.NewVenueHandler(venueSvc),
-		Artist: handler.NewArtistHandler(artistSvc),
-		Event:  handler.NewEventHandler(eventSvc),
-		Audit:  handler.NewAuditHandler(auditSvc),
+		Health:        handler.NewHealthHandler(db),
+		Auth:          handler.NewAuthHandler(authSvc, cookies),
+		Team:          handler.NewTeamHandler(teamSvc),
+		Venue:         handler.NewVenueHandler(venueSvc),
+		Artist:        handler.NewArtistHandler(artistSvc),
+		Event:         handler.NewEventHandler(eventSvc, engagementSvc),
+		Partner:       handler.NewPartnerHandler(partnerSvc),
+		AttendeeAdmin: handler.NewAttendeeAdminHandler(attendeeSvc),
+		PartnerPortal: handler.NewPartnerPortalHandler(eventSvc, engagementSvc),
+		Attendee:      handler.NewAttendeeHandler(eventSvc, engagementSvc),
+		Audit:         handler.NewAuditHandler(auditSvc),
 	}, routes.Options{
 		Authenticator: authSvc,
 		EnableSwagger: cfg.App.SwaggerEnabled,

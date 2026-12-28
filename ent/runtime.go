@@ -8,11 +8,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/niteshs1/streakit-api/ent/artist"
 	"github.com/niteshs1/streakit-api/ent/auditlog"
+	"github.com/niteshs1/streakit-api/ent/checkin"
 	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/feedback"
 	"github.com/niteshs1/streakit-api/ent/lineupentry"
 	"github.com/niteshs1/streakit-api/ent/refreshtoken"
 	"github.com/niteshs1/streakit-api/ent/schema"
 	"github.com/niteshs1/streakit-api/ent/user"
+	"github.com/niteshs1/streakit-api/ent/userbadge"
 	"github.com/niteshs1/streakit-api/ent/venue"
 )
 
@@ -134,6 +137,29 @@ func init() {
 	auditlogDescID := auditlogMixinFields0[0].Descriptor()
 	// auditlog.DefaultID holds the default value on creation for the id field.
 	auditlog.DefaultID = auditlogDescID.Default.(func() uuid.UUID)
+	checkinMixin := schema.CheckIn{}.Mixin()
+	checkinMixinFields0 := checkinMixin[0].Fields()
+	_ = checkinMixinFields0
+	checkinFields := schema.CheckIn{}.Fields()
+	_ = checkinFields
+	// checkinDescCreatedAt is the schema descriptor for created_at field.
+	checkinDescCreatedAt := checkinMixinFields0[1].Descriptor()
+	// checkin.DefaultCreatedAt holds the default value on creation for the created_at field.
+	checkin.DefaultCreatedAt = checkinDescCreatedAt.Default.(func() time.Time)
+	// checkinDescUpdatedAt is the schema descriptor for updated_at field.
+	checkinDescUpdatedAt := checkinMixinFields0[2].Descriptor()
+	// checkin.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	checkin.DefaultUpdatedAt = checkinDescUpdatedAt.Default.(func() time.Time)
+	// checkin.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	checkin.UpdateDefaultUpdatedAt = checkinDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// checkinDescCheckedInAt is the schema descriptor for checked_in_at field.
+	checkinDescCheckedInAt := checkinFields[2].Descriptor()
+	// checkin.DefaultCheckedInAt holds the default value on creation for the checked_in_at field.
+	checkin.DefaultCheckedInAt = checkinDescCheckedInAt.Default.(func() time.Time)
+	// checkinDescID is the schema descriptor for id field.
+	checkinDescID := checkinMixinFields0[0].Descriptor()
+	// checkin.DefaultID holds the default value on creation for the id field.
+	checkin.DefaultID = checkinDescID.Default.(func() uuid.UUID)
 	eventMixin := schema.Event{}.Mixin()
 	eventMixinFields0 := eventMixin[0].Fields()
 	_ = eventMixinFields0
@@ -167,6 +193,33 @@ func init() {
 	eventDescID := eventMixinFields0[0].Descriptor()
 	// event.DefaultID holds the default value on creation for the id field.
 	event.DefaultID = eventDescID.Default.(func() uuid.UUID)
+	feedbackMixin := schema.Feedback{}.Mixin()
+	feedbackMixinFields0 := feedbackMixin[0].Fields()
+	_ = feedbackMixinFields0
+	feedbackFields := schema.Feedback{}.Fields()
+	_ = feedbackFields
+	// feedbackDescCreatedAt is the schema descriptor for created_at field.
+	feedbackDescCreatedAt := feedbackMixinFields0[1].Descriptor()
+	// feedback.DefaultCreatedAt holds the default value on creation for the created_at field.
+	feedback.DefaultCreatedAt = feedbackDescCreatedAt.Default.(func() time.Time)
+	// feedbackDescUpdatedAt is the schema descriptor for updated_at field.
+	feedbackDescUpdatedAt := feedbackMixinFields0[2].Descriptor()
+	// feedback.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	feedback.DefaultUpdatedAt = feedbackDescUpdatedAt.Default.(func() time.Time)
+	// feedback.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	feedback.UpdateDefaultUpdatedAt = feedbackDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// feedbackDescRating is the schema descriptor for rating field.
+	feedbackDescRating := feedbackFields[2].Descriptor()
+	// feedback.RatingValidator is a validator for the "rating" field. It is called by the builders before save.
+	feedback.RatingValidator = feedbackDescRating.Validators[0].(func(int) error)
+	// feedbackDescComment is the schema descriptor for comment field.
+	feedbackDescComment := feedbackFields[3].Descriptor()
+	// feedback.CommentValidator is a validator for the "comment" field. It is called by the builders before save.
+	feedback.CommentValidator = feedbackDescComment.Validators[0].(func(string) error)
+	// feedbackDescID is the schema descriptor for id field.
+	feedbackDescID := feedbackMixinFields0[0].Descriptor()
+	// feedback.DefaultID holds the default value on creation for the id field.
+	feedback.DefaultID = feedbackDescID.Default.(func() uuid.UUID)
 	lineupentryMixin := schema.LineupEntry{}.Mixin()
 	lineupentryMixinFields0 := lineupentryMixin[0].Fields()
 	_ = lineupentryMixinFields0
@@ -270,10 +323,51 @@ func init() {
 	userDescPasswordHash := userFields[2].Descriptor()
 	// user.PasswordHashValidator is a validator for the "password_hash" field. It is called by the builders before save.
 	user.PasswordHashValidator = userDescPasswordHash.Validators[0].(func(string) error)
+	// userDescPoints is the schema descriptor for points field.
+	userDescPoints := userFields[7].Descriptor()
+	// user.DefaultPoints holds the default value on creation for the points field.
+	user.DefaultPoints = userDescPoints.Default.(int)
+	// user.PointsValidator is a validator for the "points" field. It is called by the builders before save.
+	user.PointsValidator = userDescPoints.Validators[0].(func(int) error)
+	// userDescCurrentStreak is the schema descriptor for current_streak field.
+	userDescCurrentStreak := userFields[8].Descriptor()
+	// user.DefaultCurrentStreak holds the default value on creation for the current_streak field.
+	user.DefaultCurrentStreak = userDescCurrentStreak.Default.(int)
+	// user.CurrentStreakValidator is a validator for the "current_streak" field. It is called by the builders before save.
+	user.CurrentStreakValidator = userDescCurrentStreak.Validators[0].(func(int) error)
+	// userDescLongestStreak is the schema descriptor for longest_streak field.
+	userDescLongestStreak := userFields[9].Descriptor()
+	// user.DefaultLongestStreak holds the default value on creation for the longest_streak field.
+	user.DefaultLongestStreak = userDescLongestStreak.Default.(int)
+	// user.LongestStreakValidator is a validator for the "longest_streak" field. It is called by the builders before save.
+	user.LongestStreakValidator = userDescLongestStreak.Validators[0].(func(int) error)
 	// userDescID is the schema descriptor for id field.
 	userDescID := userMixinFields0[0].Descriptor()
 	// user.DefaultID holds the default value on creation for the id field.
 	user.DefaultID = userDescID.Default.(func() uuid.UUID)
+	userbadgeMixin := schema.UserBadge{}.Mixin()
+	userbadgeMixinFields0 := userbadgeMixin[0].Fields()
+	_ = userbadgeMixinFields0
+	userbadgeFields := schema.UserBadge{}.Fields()
+	_ = userbadgeFields
+	// userbadgeDescCreatedAt is the schema descriptor for created_at field.
+	userbadgeDescCreatedAt := userbadgeMixinFields0[1].Descriptor()
+	// userbadge.DefaultCreatedAt holds the default value on creation for the created_at field.
+	userbadge.DefaultCreatedAt = userbadgeDescCreatedAt.Default.(func() time.Time)
+	// userbadgeDescUpdatedAt is the schema descriptor for updated_at field.
+	userbadgeDescUpdatedAt := userbadgeMixinFields0[2].Descriptor()
+	// userbadge.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	userbadge.DefaultUpdatedAt = userbadgeDescUpdatedAt.Default.(func() time.Time)
+	// userbadge.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	userbadge.UpdateDefaultUpdatedAt = userbadgeDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// userbadgeDescAwardedAt is the schema descriptor for awarded_at field.
+	userbadgeDescAwardedAt := userbadgeFields[2].Descriptor()
+	// userbadge.DefaultAwardedAt holds the default value on creation for the awarded_at field.
+	userbadge.DefaultAwardedAt = userbadgeDescAwardedAt.Default.(func() time.Time)
+	// userbadgeDescID is the schema descriptor for id field.
+	userbadgeDescID := userbadgeMixinFields0[0].Descriptor()
+	// userbadge.DefaultID holds the default value on creation for the id field.
+	userbadge.DefaultID = userbadgeDescID.Default.(func() uuid.UUID)
 	venueMixin := schema.Venue{}.Mixin()
 	venueMixinFields0 := venueMixin[0].Fields()
 	_ = venueMixinFields0

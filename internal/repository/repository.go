@@ -30,6 +30,13 @@ type UserFilter struct {
 	Status *domain.UserStatus
 	// Query matches name or email (case-insensitive substring).
 	Query string
+	// Roles limits results to a role set (combined with Role by AND).
+	Roles []domain.Role
+	// CreatedBy limits results to accounts created by this user.
+	CreatedBy *uuid.UUID
+	// AttendedEventsBy limits results to users who checked in to at least
+	// one event created by this user.
+	AttendedEventsBy *uuid.UUID
 }
 
 type UserUpdate struct {
@@ -48,6 +55,8 @@ type UserRepository interface {
 	GetByEmail(ctx context.Context, email string) (*domain.User, error)
 	List(ctx context.Context, f UserFilter) (domain.PageResult[domain.User], error)
 	Update(ctx context.Context, id uuid.UUID, u UserUpdate) (*domain.User, error)
+	// UpdateEngagement overwrites the attendee counters. Lock the row first.
+	UpdateEngagement(ctx context.Context, id uuid.UUID, points, currentStreak, longestStreak int, lastCheckInAt time.Time) (*domain.User, error)
 	// LockActiveSuperAdminIDs returns active super admin IDs, row-locking
 	// them (SELECT ... FOR UPDATE) when called inside a transaction.
 	LockActiveSuperAdminIDs(ctx context.Context) ([]uuid.UUID, error)
@@ -125,6 +134,8 @@ type EventFilter struct {
 	PublishState *domain.PublishState
 	Status       *domain.EventStatus
 	VenueID      *uuid.UUID
+	CreatedBy    *uuid.UUID
+	PartnerID    *uuid.UUID
 }
 
 // EventUpdate uses double pointers for nullable times:
@@ -158,8 +169,47 @@ type EventRepository interface {
 	// Update applies u only if the stored version equals expectedVersion,
 	// incrementing version. A mismatch returns a conflict error.
 	Update(ctx context.Context, id uuid.UUID, expectedVersion int, u EventUpdate) (*domain.Event, error)
+	// SetPartner assigns (or with nil clears) the event's partner, with the
+	// same version check as Update. It is separate from Update so editing
+	// event fields can never change the partner.
+	SetPartner(ctx context.Context, id uuid.UUID, expectedVersion int, partnerID *uuid.UUID, updatedBy uuid.UUID) (*domain.Event, error)
 	// ReplaceLineup deletes all lineup rows for the event and inserts entries.
 	ReplaceLineup(ctx context.Context, eventID uuid.UUID, entries []LineupInput) ([]domain.LineupEntry, error)
+}
+
+// ---- Engagement ----
+
+type CheckInRepository interface {
+	// Create returns a conflict if the user already checked in to the event.
+	Create(ctx context.Context, c *domain.CheckIn) (*domain.CheckIn, error)
+	GetByUserAndEvent(ctx context.Context, userID, eventID uuid.UUID) (*domain.CheckIn, error)
+	CountByEvent(ctx context.Context, eventID uuid.UUID) (int, error)
+	CountByUser(ctx context.Context, userID uuid.UUID) (int, error)
+	// ListByUser returns the user's check-ins with Event populated.
+	ListByUser(ctx context.Context, userID uuid.UUID, page domain.PageRequest) (domain.PageResult[domain.CheckIn], error)
+	// AttendedEventsBy reports whether the user checked in to at least one
+	// event created by creatorID.
+	AttendedEventsBy(ctx context.Context, userID, creatorID uuid.UUID) (bool, error)
+}
+
+type FeedbackRepository interface {
+	// Create returns a conflict if the user already reviewed the event.
+	Create(ctx context.Context, f *domain.Feedback) (*domain.Feedback, error)
+	GetByUserAndEvent(ctx context.Context, userID, eventID uuid.UUID) (*domain.Feedback, error)
+	// ListByEvent returns feedback with AttendeeName populated.
+	ListByEvent(ctx context.Context, eventID uuid.UUID, page domain.PageRequest) (domain.PageResult[domain.Feedback], error)
+	// StatsByEvent returns the feedback count and mean rating (nil if none).
+	StatsByEvent(ctx context.Context, eventID uuid.UUID) (count int, avg *float64, err error)
+}
+
+type BadgeRepository interface {
+	// Award returns a conflict if the user already holds the badge. In
+	// Postgres a conflict aborts the surrounding transaction, so callers
+	// must check ListByUser (holding the user row lock) before awarding.
+	Award(ctx context.Context, userID uuid.UUID, code domain.BadgeCode, at time.Time) (*domain.UserBadge, error)
+	// ListByUser returns the user's badges, oldest first.
+	ListByUser(ctx context.Context, userID uuid.UUID) ([]domain.UserBadge, error)
+	Get(ctx context.Context, userID uuid.UUID, code domain.BadgeCode) (*domain.UserBadge, error)
 }
 
 // ---- Audit ----
