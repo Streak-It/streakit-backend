@@ -86,6 +86,31 @@ func LastLoginAt(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldLastLoginAt, v))
 }
 
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// Points applies equality check predicate on the "points" field. It's identical to PointsEQ.
+func Points(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldPoints, v))
+}
+
+// CurrentStreak applies equality check predicate on the "current_streak" field. It's identical to CurrentStreakEQ.
+func CurrentStreak(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldCurrentStreak, v))
+}
+
+// LongestStreak applies equality check predicate on the "longest_streak" field. It's identical to LongestStreakEQ.
+func LongestStreak(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldLongestStreak, v))
+}
+
+// LastCheckInAt applies equality check predicate on the "last_check_in_at" field. It's identical to LastCheckInAtEQ.
+func LastCheckInAt(v time.Time) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldLastCheckInAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCreatedAt, v))
@@ -451,6 +476,226 @@ func LastLoginAtNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldLastLoginAt))
 }
 
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldCreatedBy, v))
+}
+
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByGT applies the GT predicate on the "created_by" field.
+func CreatedByGT(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldGT(FieldCreatedBy, v))
+}
+
+// CreatedByGTE applies the GTE predicate on the "created_by" field.
+func CreatedByGTE(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldCreatedBy, v))
+}
+
+// CreatedByLT applies the LT predicate on the "created_by" field.
+func CreatedByLT(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldLT(FieldCreatedBy, v))
+}
+
+// CreatedByLTE applies the LTE predicate on the "created_by" field.
+func CreatedByLTE(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldCreatedBy, v))
+}
+
+// CreatedByIsNil applies the IsNil predicate on the "created_by" field.
+func CreatedByIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldCreatedBy))
+}
+
+// CreatedByNotNil applies the NotNil predicate on the "created_by" field.
+func CreatedByNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldCreatedBy))
+}
+
+// PointsEQ applies the EQ predicate on the "points" field.
+func PointsEQ(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldPoints, v))
+}
+
+// PointsNEQ applies the NEQ predicate on the "points" field.
+func PointsNEQ(v int) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldPoints, v))
+}
+
+// PointsIn applies the In predicate on the "points" field.
+func PointsIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldIn(FieldPoints, vs...))
+}
+
+// PointsNotIn applies the NotIn predicate on the "points" field.
+func PointsNotIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldPoints, vs...))
+}
+
+// PointsGT applies the GT predicate on the "points" field.
+func PointsGT(v int) predicate.User {
+	return predicate.User(sql.FieldGT(FieldPoints, v))
+}
+
+// PointsGTE applies the GTE predicate on the "points" field.
+func PointsGTE(v int) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldPoints, v))
+}
+
+// PointsLT applies the LT predicate on the "points" field.
+func PointsLT(v int) predicate.User {
+	return predicate.User(sql.FieldLT(FieldPoints, v))
+}
+
+// PointsLTE applies the LTE predicate on the "points" field.
+func PointsLTE(v int) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldPoints, v))
+}
+
+// CurrentStreakEQ applies the EQ predicate on the "current_streak" field.
+func CurrentStreakEQ(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldCurrentStreak, v))
+}
+
+// CurrentStreakNEQ applies the NEQ predicate on the "current_streak" field.
+func CurrentStreakNEQ(v int) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldCurrentStreak, v))
+}
+
+// CurrentStreakIn applies the In predicate on the "current_streak" field.
+func CurrentStreakIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldIn(FieldCurrentStreak, vs...))
+}
+
+// CurrentStreakNotIn applies the NotIn predicate on the "current_streak" field.
+func CurrentStreakNotIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldCurrentStreak, vs...))
+}
+
+// CurrentStreakGT applies the GT predicate on the "current_streak" field.
+func CurrentStreakGT(v int) predicate.User {
+	return predicate.User(sql.FieldGT(FieldCurrentStreak, v))
+}
+
+// CurrentStreakGTE applies the GTE predicate on the "current_streak" field.
+func CurrentStreakGTE(v int) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldCurrentStreak, v))
+}
+
+// CurrentStreakLT applies the LT predicate on the "current_streak" field.
+func CurrentStreakLT(v int) predicate.User {
+	return predicate.User(sql.FieldLT(FieldCurrentStreak, v))
+}
+
+// CurrentStreakLTE applies the LTE predicate on the "current_streak" field.
+func CurrentStreakLTE(v int) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldCurrentStreak, v))
+}
+
+// LongestStreakEQ applies the EQ predicate on the "longest_streak" field.
+func LongestStreakEQ(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldLongestStreak, v))
+}
+
+// LongestStreakNEQ applies the NEQ predicate on the "longest_streak" field.
+func LongestStreakNEQ(v int) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldLongestStreak, v))
+}
+
+// LongestStreakIn applies the In predicate on the "longest_streak" field.
+func LongestStreakIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldIn(FieldLongestStreak, vs...))
+}
+
+// LongestStreakNotIn applies the NotIn predicate on the "longest_streak" field.
+func LongestStreakNotIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldLongestStreak, vs...))
+}
+
+// LongestStreakGT applies the GT predicate on the "longest_streak" field.
+func LongestStreakGT(v int) predicate.User {
+	return predicate.User(sql.FieldGT(FieldLongestStreak, v))
+}
+
+// LongestStreakGTE applies the GTE predicate on the "longest_streak" field.
+func LongestStreakGTE(v int) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldLongestStreak, v))
+}
+
+// LongestStreakLT applies the LT predicate on the "longest_streak" field.
+func LongestStreakLT(v int) predicate.User {
+	return predicate.User(sql.FieldLT(FieldLongestStreak, v))
+}
+
+// LongestStreakLTE applies the LTE predicate on the "longest_streak" field.
+func LongestStreakLTE(v int) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldLongestStreak, v))
+}
+
+// LastCheckInAtEQ applies the EQ predicate on the "last_check_in_at" field.
+func LastCheckInAtEQ(v time.Time) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtNEQ applies the NEQ predicate on the "last_check_in_at" field.
+func LastCheckInAtNEQ(v time.Time) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtIn applies the In predicate on the "last_check_in_at" field.
+func LastCheckInAtIn(vs ...time.Time) predicate.User {
+	return predicate.User(sql.FieldIn(FieldLastCheckInAt, vs...))
+}
+
+// LastCheckInAtNotIn applies the NotIn predicate on the "last_check_in_at" field.
+func LastCheckInAtNotIn(vs ...time.Time) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldLastCheckInAt, vs...))
+}
+
+// LastCheckInAtGT applies the GT predicate on the "last_check_in_at" field.
+func LastCheckInAtGT(v time.Time) predicate.User {
+	return predicate.User(sql.FieldGT(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtGTE applies the GTE predicate on the "last_check_in_at" field.
+func LastCheckInAtGTE(v time.Time) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtLT applies the LT predicate on the "last_check_in_at" field.
+func LastCheckInAtLT(v time.Time) predicate.User {
+	return predicate.User(sql.FieldLT(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtLTE applies the LTE predicate on the "last_check_in_at" field.
+func LastCheckInAtLTE(v time.Time) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldLastCheckInAt, v))
+}
+
+// LastCheckInAtIsNil applies the IsNil predicate on the "last_check_in_at" field.
+func LastCheckInAtIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldLastCheckInAt))
+}
+
+// LastCheckInAtNotNil applies the NotNil predicate on the "last_check_in_at" field.
+func LastCheckInAtNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldLastCheckInAt))
+}
+
 // HasRefreshTokens applies the HasEdge predicate on the "refresh_tokens" edge.
 func HasRefreshTokens() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
@@ -466,6 +711,98 @@ func HasRefreshTokens() predicate.User {
 func HasRefreshTokensWith(preds ...predicate.RefreshToken) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := newRefreshTokensStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPartnerEvents applies the HasEdge predicate on the "partner_events" edge.
+func HasPartnerEvents() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, PartnerEventsTable, PartnerEventsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPartnerEventsWith applies the HasEdge predicate on the "partner_events" edge with a given conditions (other predicates).
+func HasPartnerEventsWith(preds ...predicate.Event) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newPartnerEventsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCheckIns applies the HasEdge predicate on the "check_ins" edge.
+func HasCheckIns() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CheckInsTable, CheckInsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCheckInsWith applies the HasEdge predicate on the "check_ins" edge with a given conditions (other predicates).
+func HasCheckInsWith(preds ...predicate.CheckIn) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newCheckInsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasFeedback applies the HasEdge predicate on the "feedback" edge.
+func HasFeedback() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, FeedbackTable, FeedbackColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasFeedbackWith applies the HasEdge predicate on the "feedback" edge with a given conditions (other predicates).
+func HasFeedbackWith(preds ...predicate.Feedback) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newFeedbackStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasBadges applies the HasEdge predicate on the "badges" edge.
+func HasBadges() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, BadgesTable, BadgesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasBadgesWith applies the HasEdge predicate on the "badges" edge with a given conditions (other predicates).
+func HasBadgesWith(preds ...predicate.UserBadge) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newBadgesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

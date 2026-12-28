@@ -22,15 +22,18 @@ import (
 
 // Store holds all tables behind one mutex.
 type Store struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	users   map[uuid.UUID]*domain.User
-	tokens  map[string]*storedToken // by hash
-	venues  map[uuid.UUID]*domain.Venue
-	artists map[uuid.UUID]*domain.Artist
-	events  map[uuid.UUID]*domain.Event
-	lineups map[uuid.UUID][]domain.LineupEntry // by event id
-	audit   []domain.AuditEntry
+	mu       sync.Mutex
+	now      func() time.Time
+	users    map[uuid.UUID]*domain.User
+	tokens   map[string]*storedToken // by hash
+	venues   map[uuid.UUID]*domain.Venue
+	artists  map[uuid.UUID]*domain.Artist
+	events   map[uuid.UUID]*domain.Event
+	lineups  map[uuid.UUID][]domain.LineupEntry // by event id
+	checkIns map[uuid.UUID]*domain.CheckIn
+	feedback map[uuid.UUID]*domain.Feedback
+	badges   map[uuid.UUID]*domain.UserBadge
+	audit    []domain.AuditEntry
 	// FailAudit makes AuditRepo.Create fail (to test error paths).
 	FailAudit error
 }
@@ -42,13 +45,16 @@ type storedToken struct {
 
 func NewStore() *Store {
 	return &Store{
-		now:     func() time.Time { return time.Now().UTC() },
-		users:   map[uuid.UUID]*domain.User{},
-		tokens:  map[string]*storedToken{},
-		venues:  map[uuid.UUID]*domain.Venue{},
-		artists: map[uuid.UUID]*domain.Artist{},
-		events:  map[uuid.UUID]*domain.Event{},
-		lineups: map[uuid.UUID][]domain.LineupEntry{},
+		now:      func() time.Time { return time.Now().UTC() },
+		users:    map[uuid.UUID]*domain.User{},
+		tokens:   map[string]*storedToken{},
+		venues:   map[uuid.UUID]*domain.Venue{},
+		artists:  map[uuid.UUID]*domain.Artist{},
+		events:   map[uuid.UUID]*domain.Event{},
+		lineups:  map[uuid.UUID][]domain.LineupEntry{},
+		checkIns: map[uuid.UUID]*domain.CheckIn{},
+		feedback: map[uuid.UUID]*domain.Feedback{},
+		badges:   map[uuid.UUID]*domain.UserBadge{},
 	}
 }
 
@@ -61,6 +67,9 @@ type Repos struct {
 	Venues        *VenueRepo
 	Artists       *ArtistRepo
 	Events        *EventRepo
+	CheckIns      *CheckInRepo
+	Feedback      *FeedbackRepo
+	Badges        *BadgeRepo
 	Audit         *AuditRepo
 }
 
@@ -74,6 +83,9 @@ func New() *Repos {
 		Venues:        &VenueRepo{s},
 		Artists:       &ArtistRepo{s},
 		Events:        &EventRepo{s},
+		CheckIns:      &CheckInRepo{s},
+		Feedback:      &FeedbackRepo{s},
+		Badges:        &BadgeRepo{s},
 		Audit:         &AuditRepo{s},
 	}
 }
@@ -169,6 +181,9 @@ func (r *UserRepo) List(_ context.Context, f repository.UserFilter) (domain.Page
 	var items []domain.User
 	for _, u := range r.s.users {
 		if (f.Role == nil || u.Role == *f.Role) && (f.Status == nil || u.Status == *f.Status) &&
+			(len(f.Roles) == 0 || slices.Contains(f.Roles, u.Role)) &&
+			(f.CreatedBy == nil || (u.CreatedBy != nil && *u.CreatedBy == *f.CreatedBy)) &&
+			(f.AttendedEventsBy == nil || r.s.attendedEventsBy(u.ID, *f.AttendedEventsBy)) &&
 			(f.Query == "" || strings.Contains(strings.ToLower(u.Name+" "+u.Email), strings.ToLower(f.Query))) {
 			items = append(items, *u)
 		}
@@ -209,6 +224,20 @@ func (r *UserRepo) Update(_ context.Context, id uuid.UUID, u repository.UserUpda
 		t := *u.LastLoginAt
 		cur.LastLoginAt = &t
 	}
+	cur.UpdatedAt = r.s.now()
+	c := *cur
+	return &c, nil
+}
+
+func (r *UserRepo) UpdateEngagement(_ context.Context, id uuid.UUID, points, currentStreak, longestStreak int, lastCheckInAt time.Time) (*domain.User, error) {
+	r.s.mu.Lock()
+	defer r.s.mu.Unlock()
+	cur, ok := r.s.users[id]
+	if !ok {
+		return nil, apperror.NotFound("User")
+	}
+	cur.Points, cur.CurrentStreak, cur.LongestStreak = points, currentStreak, longestStreak
+	cur.LastCheckInAt = &lastCheckInAt
 	cur.UpdatedAt = r.s.now()
 	c := *cur
 	return &c, nil
@@ -499,7 +528,9 @@ func (r *EventRepo) List(_ context.Context, f repository.EventFilter) (domain.Pa
 	for _, e := range r.s.events {
 		if (f.PublishState == nil || e.PublishState == *f.PublishState) &&
 			(f.Status == nil || e.Status == *f.Status) &&
-			(f.VenueID == nil || e.VenueID == *f.VenueID) {
+			(f.VenueID == nil || e.VenueID == *f.VenueID) &&
+			(f.CreatedBy == nil || e.CreatedBy == *f.CreatedBy) &&
+			(f.PartnerID == nil || (e.PartnerID != nil && *e.PartnerID == *f.PartnerID)) {
 			items = append(items, *e)
 		}
 	}
@@ -530,6 +561,21 @@ func (r *EventRepo) Update(_ context.Context, id uuid.UUID, version int, u repos
 	e.UpdatedBy = u.UpdatedBy
 	e.Version++
 	e.UpdatedAt = r.s.now()
+	return r.withLineup(e), nil
+}
+
+func (r *EventRepo) SetPartner(_ context.Context, id uuid.UUID, version int, partnerID *uuid.UUID, updatedBy uuid.UUID) (*domain.Event, error) {
+	r.s.mu.Lock()
+	defer r.s.mu.Unlock()
+	e, ok := r.s.events[id]
+	if !ok {
+		return nil, apperror.NotFound("Event")
+	}
+	if e.Version != version {
+		return nil, apperror.Conflict("Event was modified by someone else; reload and retry")
+	}
+	e.PartnerID, e.UpdatedBy, e.UpdatedAt = partnerID, updatedBy, r.s.now()
+	e.Version++
 	return r.withLineup(e), nil
 }
 
@@ -590,5 +636,8 @@ var (
 	_ repository.VenueRepository        = (*VenueRepo)(nil)
 	_ repository.ArtistRepository       = (*ArtistRepo)(nil)
 	_ repository.EventRepository        = (*EventRepo)(nil)
+	_ repository.CheckInRepository      = (*CheckInRepo)(nil)
+	_ repository.FeedbackRepository     = (*FeedbackRepo)(nil)
+	_ repository.BadgeRepository        = (*BadgeRepo)(nil)
 	_ repository.AuditRepository        = (*AuditRepo)(nil)
 )

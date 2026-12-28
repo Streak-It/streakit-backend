@@ -12,8 +12,14 @@ type Artist func(*sql.Selector)
 // AuditLog is the predicate function for auditlog builders.
 type AuditLog func(*sql.Selector)
 
+// CheckIn is the predicate function for checkin builders.
+type CheckIn func(*sql.Selector)
+
 // Event is the predicate function for event builders.
 type Event func(*sql.Selector)
+
+// Feedback is the predicate function for feedback builders.
+type Feedback func(*sql.Selector)
 
 // LineupEntry is the predicate function for lineupentry builders.
 type LineupEntry func(*sql.Selector)
@@ -23,6 +29,9 @@ type RefreshToken func(*sql.Selector)
 
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
+
+// UserBadge is the predicate function for userbadge builders.
+type UserBadge func(*sql.Selector)
 
 // Venue is the predicate function for venue builders.
 type Venue func(*sql.Selector)

@@ -49,15 +49,23 @@ func newApp(t *testing.T) *app {
 		Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit,
 		Hasher: hasher, Tokens: tokens, RefreshMinter: auth.NewRefreshTokens(secret), RefreshTTL: time.Hour,
 	})
+	eventSvc := service.NewEventService(service.EventDeps{Tx: r.Tx, Events: r.Events, Venues: r.Venues, Artists: r.Artists, Users: r.Users, Audit: r.Audit})
+	engagementSvc := service.NewEngagementService(service.EngagementDeps{
+		Tx: r.Tx, Users: r.Users, Events: r.Events, CheckIns: r.CheckIns, Feedback: r.Feedback, Badges: r.Badges, Audit: r.Audit,
+	})
 	cookies := handler.CookieConfig{Secure: true}
 	h := routes.Handlers{
-		Health: handler.NewHealthHandler(pingOK{}),
-		Auth:   handler.NewAuthHandler(authSvc, cookies),
-		Team:   handler.NewTeamHandler(service.NewTeamService(service.TeamDeps{Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit, Hasher: hasher})),
-		Venue:  handler.NewVenueHandler(service.NewVenueService(service.VenueDeps{Tx: r.Tx, Venues: r.Venues, Audit: r.Audit})),
-		Artist: handler.NewArtistHandler(service.NewArtistService(service.ArtistDeps{Tx: r.Tx, Artists: r.Artists, Audit: r.Audit})),
-		Event:  handler.NewEventHandler(service.NewEventService(service.EventDeps{Tx: r.Tx, Events: r.Events, Venues: r.Venues, Artists: r.Artists, Audit: r.Audit})),
-		Audit:  handler.NewAuditHandler(service.NewAuditService(r.Audit)),
+		Health:        handler.NewHealthHandler(pingOK{}),
+		Auth:          handler.NewAuthHandler(authSvc, cookies),
+		Team:          handler.NewTeamHandler(service.NewTeamService(service.TeamDeps{Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit, Hasher: hasher})),
+		Venue:         handler.NewVenueHandler(service.NewVenueService(service.VenueDeps{Tx: r.Tx, Venues: r.Venues, Audit: r.Audit})),
+		Artist:        handler.NewArtistHandler(service.NewArtistService(service.ArtistDeps{Tx: r.Tx, Artists: r.Artists, Audit: r.Audit})),
+		Event:         handler.NewEventHandler(eventSvc, engagementSvc),
+		Partner:       handler.NewPartnerHandler(service.NewPartnerService(service.PartnerDeps{Tx: r.Tx, Users: r.Users, RefreshTokens: r.RefreshTokens, Audit: r.Audit, Hasher: hasher})),
+		AttendeeAdmin: handler.NewAttendeeAdminHandler(service.NewAttendeeAdminService(service.AttendeeAdminDeps{Tx: r.Tx, Users: r.Users, CheckIns: r.CheckIns, RefreshTokens: r.RefreshTokens, Audit: r.Audit})),
+		PartnerPortal: handler.NewPartnerPortalHandler(eventSvc, engagementSvc),
+		Attendee:      handler.NewAttendeeHandler(eventSvc, engagementSvc),
+		Audit:         handler.NewAuditHandler(service.NewAuditService(r.Audit)),
 	}
 	router, err := server.NewRouter(config.AppConfig{Env: "test"}, slog.New(slog.NewTextHandler(io.Discard, nil)), h, routes.Options{Authenticator: authSvc, EnableSwagger: true})
 	if err != nil {

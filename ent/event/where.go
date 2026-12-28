@@ -116,6 +116,11 @@ func UpdatedBy(v uuid.UUID) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldUpdatedBy, v))
 }
 
+// PartnerID applies equality check predicate on the "partner_id" field. It's identical to PartnerIDEQ.
+func PartnerID(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldPartnerID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldCreatedAt, v))
@@ -751,6 +756,36 @@ func UpdatedByLTE(v uuid.UUID) predicate.Event {
 	return predicate.Event(sql.FieldLTE(FieldUpdatedBy, v))
 }
 
+// PartnerIDEQ applies the EQ predicate on the "partner_id" field.
+func PartnerIDEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldPartnerID, v))
+}
+
+// PartnerIDNEQ applies the NEQ predicate on the "partner_id" field.
+func PartnerIDNEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldPartnerID, v))
+}
+
+// PartnerIDIn applies the In predicate on the "partner_id" field.
+func PartnerIDIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldPartnerID, vs...))
+}
+
+// PartnerIDNotIn applies the NotIn predicate on the "partner_id" field.
+func PartnerIDNotIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldPartnerID, vs...))
+}
+
+// PartnerIDIsNil applies the IsNil predicate on the "partner_id" field.
+func PartnerIDIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldPartnerID))
+}
+
+// PartnerIDNotNil applies the NotNil predicate on the "partner_id" field.
+func PartnerIDNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldPartnerID))
+}
+
 // HasVenue applies the HasEdge predicate on the "venue" edge.
 func HasVenue() predicate.Event {
 	return predicate.Event(func(s *sql.Selector) {
@@ -774,6 +809,29 @@ func HasVenueWith(preds ...predicate.Venue) predicate.Event {
 	})
 }
 
+// HasPartner applies the HasEdge predicate on the "partner" edge.
+func HasPartner() predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, PartnerTable, PartnerColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPartnerWith applies the HasEdge predicate on the "partner" edge with a given conditions (other predicates).
+func HasPartnerWith(preds ...predicate.User) predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := newPartnerStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasLineup applies the HasEdge predicate on the "lineup" edge.
 func HasLineup() predicate.Event {
 	return predicate.Event(func(s *sql.Selector) {
@@ -789,6 +847,52 @@ func HasLineup() predicate.Event {
 func HasLineupWith(preds ...predicate.LineupEntry) predicate.Event {
 	return predicate.Event(func(s *sql.Selector) {
 		step := newLineupStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCheckIns applies the HasEdge predicate on the "check_ins" edge.
+func HasCheckIns() predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CheckInsTable, CheckInsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCheckInsWith applies the HasEdge predicate on the "check_ins" edge with a given conditions (other predicates).
+func HasCheckInsWith(preds ...predicate.CheckIn) predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := newCheckInsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasFeedback applies the HasEdge predicate on the "feedback" edge.
+func HasFeedback() predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, FeedbackTable, FeedbackColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasFeedbackWith applies the HasEdge predicate on the "feedback" edge with a given conditions (other predicates).
+func HasFeedbackWith(preds ...predicate.Feedback) predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := newFeedbackStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

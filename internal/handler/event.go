@@ -9,18 +9,19 @@ import (
 )
 
 type EventHandler struct {
-	svc service.EventService
+	svc        service.EventService
+	engagement service.EngagementService
 }
 
-func NewEventHandler(svc service.EventService) *EventHandler {
-	return &EventHandler{svc: svc}
+func NewEventHandler(svc service.EventService, engagement service.EngagementService) *EventHandler {
+	return &EventHandler{svc: svc, engagement: engagement}
 }
 
 // Create
 //
 //	@Summary		Create a draft event
 //	@Description	Times are RFC 3339 and stored in UTC. If set, doors ≤ start ≤ end. ticket_url must be https.
-//	@Tags			events
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -44,8 +45,8 @@ func (h *EventHandler) Create(c *gin.Context) {
 // List
 //
 //	@Summary		List events
-//	@Description	Sort by created_at (default desc), updated_at, scheduled_start_at or title.
-//	@Tags			events
+//	@Description	Super admins see every event; admins only events they created. Sort by created_at (default desc), updated_at, scheduled_start_at or title.
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Produce		json
 //	@Security		CookieAuth
 //	@Param			query	query		dto.EventListQuery	false	"Filters"
@@ -56,7 +57,7 @@ func (h *EventHandler) List(c *gin.Context) {
 	if !bindQuery(c, &q) {
 		return
 	}
-	page, err := h.svc.List(c.Request.Context(), q.ToFilter())
+	page, err := h.svc.List(c.Request.Context(), middleware.CurrentActor(c), q.ToFilter())
 	if err != nil {
 		response.Error(c, err)
 		return
@@ -67,7 +68,7 @@ func (h *EventHandler) List(c *gin.Context) {
 // Get
 //
 //	@Summary	Get an event with its lineup
-//	@Tags		events
+//	@Tags		Super Admin - Events,Admin (Sub-admin) - Events
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		id	path		string	true	"Event ID"	format(uuid)
@@ -75,23 +76,14 @@ func (h *EventHandler) List(c *gin.Context) {
 //	@Failure	404	{object}	response.Failure
 //	@Router		/events/{id} [get]
 func (h *EventHandler) Get(c *gin.Context) {
-	id, ok := pathID(c)
-	if !ok {
-		return
-	}
-	e, err := h.svc.Get(c.Request.Context(), id)
-	if err != nil {
-		response.Error(c, err)
-		return
-	}
-	response.OK(c, "OK", dto.ToEventDetail(e))
+	runAction(c, h.svc.Get, "OK", dto.ToEventDetail)
 }
 
 // Update
 //
 //	@Summary		Update event fields
 //	@Description	Requires the current `version`. Omitted keys are unchanged; time fields accept null to clear.
-//	@Tags			events
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -123,7 +115,7 @@ func (h *EventHandler) Update(c *gin.Context) {
 //
 //	@Summary		Replace the lineup
 //	@Description	Replaces all lineup rows. Hidden artists cannot be newly added. A published event must keep at least one headliner.
-//	@Tags			events
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -154,7 +146,7 @@ func (h *EventHandler) ReplaceLineup(c *gin.Context) {
 //
 //	@Summary		Publish a draft event
 //	@Description	Requires: active venue, scheduled_start_at, valid time order, ≥1 headliner, no hidden artists.
-//	@Tags			events
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -170,7 +162,7 @@ func (h *EventHandler) Publish(c *gin.Context) {
 // Unpublish
 //
 //	@Summary	Unpublish a scheduled event (back to draft)
-//	@Tags		events
+//	@Tags		Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -185,7 +177,7 @@ func (h *EventHandler) Unpublish(c *gin.Context) {
 // Cancel
 //
 //	@Summary	Cancel a published event
-//	@Tags		events
+//	@Tags		Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -201,7 +193,7 @@ func (h *EventHandler) Cancel(c *gin.Context) {
 //
 //	@Summary		Postpone a published event to new times
 //	@Description	Status stays `scheduled` with the new times.
-//	@Tags			events
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -231,7 +223,7 @@ func (h *EventHandler) Postpone(c *gin.Context) {
 // Restore
 //
 //	@Summary	Restore a cancelled event
-//	@Tags		events
+//	@Tags		Super Admin - Events,Admin (Sub-admin) - Events
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -241,4 +233,75 @@ func (h *EventHandler) Postpone(c *gin.Context) {
 //	@Router		/events/{id}/restore [post]
 func (h *EventHandler) Restore(c *gin.Context) {
 	runAction(c, h.svc.Restore, "Event restored", dto.ToEventDetail)
+}
+
+// AssignPartner
+//
+//	@Summary		Assign or clear the event's partner
+//	@Description	`partner_id` must be an active partner in your scope (admins: partners they created). Send null to clear.
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
+//	@Accept			json
+//	@Produce		json
+//	@Security		CookieAuth
+//	@Param			id		path		string						true	"Event ID"	format(uuid)
+//	@Param			body	body		dto.AssignPartnerRequest	true	"Partner"
+//	@Success		200		{object}	response.Success{data=dto.EventDetailResponse}
+//	@Failure		404		{object}	response.Failure
+//	@Failure		422		{object}	response.Failure	"partner missing, out of scope or blocked"
+//	@Router			/events/{id}/partner [put]
+func (h *EventHandler) AssignPartner(c *gin.Context) {
+	id, ok := pathID(c)
+	if !ok {
+		return
+	}
+	var req dto.AssignPartnerRequest
+	if !bindJSON(c, &req) {
+		return
+	}
+	partnerID, err := req.ToPartnerID()
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	e, err := h.svc.AssignPartner(c.Request.Context(), middleware.CurrentActor(c), id, partnerID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	msg := "Partner assigned"
+	if partnerID == nil {
+		msg = "Partner cleared"
+	}
+	response.OK(c, msg, dto.ToEventDetail(e))
+}
+
+// Stats
+//
+//	@Summary		Attendance and rating stats
+//	@Description	`average_rating` is null when there is no feedback.
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
+//	@Produce		json
+//	@Security		CookieAuth
+//	@Param			id	path		string	true	"Event ID"	format(uuid)
+//	@Success		200	{object}	response.Success{data=dto.EventStatsResponse}
+//	@Failure		404	{object}	response.Failure
+//	@Router			/events/{id}/stats [get]
+func (h *EventHandler) Stats(c *gin.Context) {
+	runAction(c, h.engagement.EventStats, "OK", dto.ToEventStats)
+}
+
+// Feedback
+//
+//	@Summary		List event feedback
+//	@Description	Never includes attendee email or ID. Sort by created_at (default desc) or rating.
+//	@Tags			Super Admin - Events,Admin (Sub-admin) - Events
+//	@Produce		json
+//	@Security		CookieAuth
+//	@Param			id		path		string			true	"Event ID"	format(uuid)
+//	@Param			query	query		dto.PageQuery	false	"Paging"
+//	@Success		200		{object}	response.Success{data=response.Page[dto.FeedbackResponse]}
+//	@Failure		404		{object}	response.Failure
+//	@Router			/events/{id}/feedback [get]
+func (h *EventHandler) Feedback(c *gin.Context) {
+	listFeedback(c, h.engagement)
 }

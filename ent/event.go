@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/user"
 	"github.com/niteshs1/streakit-api/ent/venue"
 )
 
@@ -47,6 +48,8 @@ type Event struct {
 	CreatedBy uuid.UUID `json:"created_by,omitempty"`
 	// UpdatedBy holds the value of the "updated_by" field.
 	UpdatedBy uuid.UUID `json:"updated_by,omitempty"`
+	// PartnerID holds the value of the "partner_id" field.
+	PartnerID *uuid.UUID `json:"partner_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the EventQuery when eager-loading is set.
 	Edges        EventEdges `json:"edges"`
@@ -57,11 +60,17 @@ type Event struct {
 type EventEdges struct {
 	// Venue holds the value of the venue edge.
 	Venue *Venue `json:"venue,omitempty"`
+	// Partner holds the value of the partner edge.
+	Partner *User `json:"partner,omitempty"`
 	// Lineup holds the value of the lineup edge.
 	Lineup []*LineupEntry `json:"lineup,omitempty"`
+	// CheckIns holds the value of the check_ins edge.
+	CheckIns []*CheckIn `json:"check_ins,omitempty"`
+	// Feedback holds the value of the feedback edge.
+	Feedback []*Feedback `json:"feedback,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [5]bool
 }
 
 // VenueOrErr returns the Venue value or an error if the edge
@@ -75,13 +84,42 @@ func (e EventEdges) VenueOrErr() (*Venue, error) {
 	return nil, &NotLoadedError{edge: "venue"}
 }
 
+// PartnerOrErr returns the Partner value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e EventEdges) PartnerOrErr() (*User, error) {
+	if e.Partner != nil {
+		return e.Partner, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
+	}
+	return nil, &NotLoadedError{edge: "partner"}
+}
+
 // LineupOrErr returns the Lineup value or an error if the edge
 // was not loaded in eager-loading.
 func (e EventEdges) LineupOrErr() ([]*LineupEntry, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.Lineup, nil
 	}
 	return nil, &NotLoadedError{edge: "lineup"}
+}
+
+// CheckInsOrErr returns the CheckIns value or an error if the edge
+// was not loaded in eager-loading.
+func (e EventEdges) CheckInsOrErr() ([]*CheckIn, error) {
+	if e.loadedTypes[3] {
+		return e.CheckIns, nil
+	}
+	return nil, &NotLoadedError{edge: "check_ins"}
+}
+
+// FeedbackOrErr returns the Feedback value or an error if the edge
+// was not loaded in eager-loading.
+func (e EventEdges) FeedbackOrErr() ([]*Feedback, error) {
+	if e.loadedTypes[4] {
+		return e.Feedback, nil
+	}
+	return nil, &NotLoadedError{edge: "feedback"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -89,6 +127,8 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case event.FieldPartnerID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case event.FieldVersion:
 			values[i] = new(sql.NullInt64)
 		case event.FieldTitle, event.FieldDescription, event.FieldTicketURL, event.FieldPublishState, event.FieldStatus:
@@ -205,6 +245,13 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.UpdatedBy = *value
 			}
+		case event.FieldPartnerID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field partner_id", values[i])
+			} else if value.Valid {
+				_m.PartnerID = new(uuid.UUID)
+				*_m.PartnerID = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -223,9 +270,24 @@ func (_m *Event) QueryVenue() *VenueQuery {
 	return NewEventClient(_m.config).QueryVenue(_m)
 }
 
+// QueryPartner queries the "partner" edge of the Event entity.
+func (_m *Event) QueryPartner() *UserQuery {
+	return NewEventClient(_m.config).QueryPartner(_m)
+}
+
 // QueryLineup queries the "lineup" edge of the Event entity.
 func (_m *Event) QueryLineup() *LineupEntryQuery {
 	return NewEventClient(_m.config).QueryLineup(_m)
+}
+
+// QueryCheckIns queries the "check_ins" edge of the Event entity.
+func (_m *Event) QueryCheckIns() *CheckInQuery {
+	return NewEventClient(_m.config).QueryCheckIns(_m)
+}
+
+// QueryFeedback queries the "feedback" edge of the Event entity.
+func (_m *Event) QueryFeedback() *FeedbackQuery {
+	return NewEventClient(_m.config).QueryFeedback(_m)
 }
 
 // Update returns a builder for updating this Event.
@@ -298,6 +360,11 @@ func (_m *Event) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UpdatedBy))
+	builder.WriteString(", ")
+	if v := _m.PartnerID; v != nil {
+		builder.WriteString("partner_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

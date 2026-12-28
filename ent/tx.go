@@ -18,14 +18,20 @@ type Tx struct {
 	Artist *ArtistClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
+	// CheckIn is the client for interacting with the CheckIn builders.
+	CheckIn *CheckInClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
+	// Feedback is the client for interacting with the Feedback builders.
+	Feedback *FeedbackClient
 	// LineupEntry is the client for interacting with the LineupEntry builders.
 	LineupEntry *LineupEntryClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
+	// UserBadge is the client for interacting with the UserBadge builders.
+	UserBadge *UserBadgeClient
 	// Venue is the client for interacting with the Venue builders.
 	Venue *VenueClient
 
@@ -161,10 +167,13 @@ func (tx *Tx) Client() *Client {
 func (tx *Tx) init() {
 	tx.Artist = NewArtistClient(tx.config)
 	tx.AuditLog = NewAuditLogClient(tx.config)
+	tx.CheckIn = NewCheckInClient(tx.config)
 	tx.Event = NewEventClient(tx.config)
+	tx.Feedback = NewFeedbackClient(tx.config)
 	tx.LineupEntry = NewLineupEntryClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.User = NewUserClient(tx.config)
+	tx.UserBadge = NewUserBadgeClient(tx.config)
 	tx.Venue = NewVenueClient(tx.config)
 }
 

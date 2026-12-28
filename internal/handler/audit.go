@@ -19,7 +19,7 @@ func NewAuditHandler(svc service.AuditService) *AuditHandler {
 //
 //	@Summary		Read the audit log
 //	@Description	Newest first by default (`sort=-created_at`); use `sort=created_at` for oldest first. `from`/`to` are RFC 3339.
-//	@Tags			audit
+//	@Tags			Super Admin - Audit log,Admin (Sub-admin) - Audit log
 //	@Produce		json
 //	@Security		CookieAuth
 //	@Param			query	query		dto.AuditListQuery	false	"Filters"

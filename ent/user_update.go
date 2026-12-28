@@ -12,9 +12,13 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/niteshs1/streakit-api/ent/checkin"
+	"github.com/niteshs1/streakit-api/ent/event"
+	"github.com/niteshs1/streakit-api/ent/feedback"
 	"github.com/niteshs1/streakit-api/ent/predicate"
 	"github.com/niteshs1/streakit-api/ent/refreshtoken"
 	"github.com/niteshs1/streakit-api/ent/user"
+	"github.com/niteshs1/streakit-api/ent/userbadge"
 )
 
 // UserUpdate is the builder for updating User entities.
@@ -126,6 +130,89 @@ func (_u *UserUpdate) ClearLastLoginAt() *UserUpdate {
 	return _u
 }
 
+// SetPoints sets the "points" field.
+func (_u *UserUpdate) SetPoints(v int) *UserUpdate {
+	_u.mutation.ResetPoints()
+	_u.mutation.SetPoints(v)
+	return _u
+}
+
+// SetNillablePoints sets the "points" field if the given value is not nil.
+func (_u *UserUpdate) SetNillablePoints(v *int) *UserUpdate {
+	if v != nil {
+		_u.SetPoints(*v)
+	}
+	return _u
+}
+
+// AddPoints adds value to the "points" field.
+func (_u *UserUpdate) AddPoints(v int) *UserUpdate {
+	_u.mutation.AddPoints(v)
+	return _u
+}
+
+// SetCurrentStreak sets the "current_streak" field.
+func (_u *UserUpdate) SetCurrentStreak(v int) *UserUpdate {
+	_u.mutation.ResetCurrentStreak()
+	_u.mutation.SetCurrentStreak(v)
+	return _u
+}
+
+// SetNillableCurrentStreak sets the "current_streak" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableCurrentStreak(v *int) *UserUpdate {
+	if v != nil {
+		_u.SetCurrentStreak(*v)
+	}
+	return _u
+}
+
+// AddCurrentStreak adds value to the "current_streak" field.
+func (_u *UserUpdate) AddCurrentStreak(v int) *UserUpdate {
+	_u.mutation.AddCurrentStreak(v)
+	return _u
+}
+
+// SetLongestStreak sets the "longest_streak" field.
+func (_u *UserUpdate) SetLongestStreak(v int) *UserUpdate {
+	_u.mutation.ResetLongestStreak()
+	_u.mutation.SetLongestStreak(v)
+	return _u
+}
+
+// SetNillableLongestStreak sets the "longest_streak" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableLongestStreak(v *int) *UserUpdate {
+	if v != nil {
+		_u.SetLongestStreak(*v)
+	}
+	return _u
+}
+
+// AddLongestStreak adds value to the "longest_streak" field.
+func (_u *UserUpdate) AddLongestStreak(v int) *UserUpdate {
+	_u.mutation.AddLongestStreak(v)
+	return _u
+}
+
+// SetLastCheckInAt sets the "last_check_in_at" field.
+func (_u *UserUpdate) SetLastCheckInAt(v time.Time) *UserUpdate {
+	_u.mutation.SetLastCheckInAt(v)
+	return _u
+}
+
+// SetNillableLastCheckInAt sets the "last_check_in_at" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableLastCheckInAt(v *time.Time) *UserUpdate {
+	if v != nil {
+		_u.SetLastCheckInAt(*v)
+	}
+	return _u
+}
+
+// ClearLastCheckInAt clears the value of the "last_check_in_at" field.
+func (_u *UserUpdate) ClearLastCheckInAt() *UserUpdate {
+	_u.mutation.ClearLastCheckInAt()
+	return _u
+}
+
 // AddRefreshTokenIDs adds the "refresh_tokens" edge to the RefreshToken entity by IDs.
 func (_u *UserUpdate) AddRefreshTokenIDs(ids ...uuid.UUID) *UserUpdate {
 	_u.mutation.AddRefreshTokenIDs(ids...)
@@ -139,6 +226,66 @@ func (_u *UserUpdate) AddRefreshTokens(v ...*RefreshToken) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddRefreshTokenIDs(ids...)
+}
+
+// AddPartnerEventIDs adds the "partner_events" edge to the Event entity by IDs.
+func (_u *UserUpdate) AddPartnerEventIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddPartnerEventIDs(ids...)
+	return _u
+}
+
+// AddPartnerEvents adds the "partner_events" edges to the Event entity.
+func (_u *UserUpdate) AddPartnerEvents(v ...*Event) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartnerEventIDs(ids...)
+}
+
+// AddCheckInIDs adds the "check_ins" edge to the CheckIn entity by IDs.
+func (_u *UserUpdate) AddCheckInIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddCheckInIDs(ids...)
+	return _u
+}
+
+// AddCheckIns adds the "check_ins" edges to the CheckIn entity.
+func (_u *UserUpdate) AddCheckIns(v ...*CheckIn) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCheckInIDs(ids...)
+}
+
+// AddFeedbackIDs adds the "feedback" edge to the Feedback entity by IDs.
+func (_u *UserUpdate) AddFeedbackIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddFeedbackIDs(ids...)
+	return _u
+}
+
+// AddFeedback adds the "feedback" edges to the Feedback entity.
+func (_u *UserUpdate) AddFeedback(v ...*Feedback) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddFeedbackIDs(ids...)
+}
+
+// AddBadgeIDs adds the "badges" edge to the UserBadge entity by IDs.
+func (_u *UserUpdate) AddBadgeIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddBadgeIDs(ids...)
+	return _u
+}
+
+// AddBadges adds the "badges" edges to the UserBadge entity.
+func (_u *UserUpdate) AddBadges(v ...*UserBadge) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBadgeIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -165,6 +312,90 @@ func (_u *UserUpdate) RemoveRefreshTokens(v ...*RefreshToken) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRefreshTokenIDs(ids...)
+}
+
+// ClearPartnerEvents clears all "partner_events" edges to the Event entity.
+func (_u *UserUpdate) ClearPartnerEvents() *UserUpdate {
+	_u.mutation.ClearPartnerEvents()
+	return _u
+}
+
+// RemovePartnerEventIDs removes the "partner_events" edge to Event entities by IDs.
+func (_u *UserUpdate) RemovePartnerEventIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemovePartnerEventIDs(ids...)
+	return _u
+}
+
+// RemovePartnerEvents removes "partner_events" edges to Event entities.
+func (_u *UserUpdate) RemovePartnerEvents(v ...*Event) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartnerEventIDs(ids...)
+}
+
+// ClearCheckIns clears all "check_ins" edges to the CheckIn entity.
+func (_u *UserUpdate) ClearCheckIns() *UserUpdate {
+	_u.mutation.ClearCheckIns()
+	return _u
+}
+
+// RemoveCheckInIDs removes the "check_ins" edge to CheckIn entities by IDs.
+func (_u *UserUpdate) RemoveCheckInIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveCheckInIDs(ids...)
+	return _u
+}
+
+// RemoveCheckIns removes "check_ins" edges to CheckIn entities.
+func (_u *UserUpdate) RemoveCheckIns(v ...*CheckIn) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCheckInIDs(ids...)
+}
+
+// ClearFeedback clears all "feedback" edges to the Feedback entity.
+func (_u *UserUpdate) ClearFeedback() *UserUpdate {
+	_u.mutation.ClearFeedback()
+	return _u
+}
+
+// RemoveFeedbackIDs removes the "feedback" edge to Feedback entities by IDs.
+func (_u *UserUpdate) RemoveFeedbackIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveFeedbackIDs(ids...)
+	return _u
+}
+
+// RemoveFeedback removes "feedback" edges to Feedback entities.
+func (_u *UserUpdate) RemoveFeedback(v ...*Feedback) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveFeedbackIDs(ids...)
+}
+
+// ClearBadges clears all "badges" edges to the UserBadge entity.
+func (_u *UserUpdate) ClearBadges() *UserUpdate {
+	_u.mutation.ClearBadges()
+	return _u
+}
+
+// RemoveBadgeIDs removes the "badges" edge to UserBadge entities by IDs.
+func (_u *UserUpdate) RemoveBadgeIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveBadgeIDs(ids...)
+	return _u
+}
+
+// RemoveBadges removes "badges" edges to UserBadge entities.
+func (_u *UserUpdate) RemoveBadges(v ...*UserBadge) *UserUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBadgeIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -230,6 +461,21 @@ func (_u *UserUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "User.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Points(); ok {
+		if err := user.PointsValidator(v); err != nil {
+			return &ValidationError{Name: "points", err: fmt.Errorf(`ent: validator failed for field "User.points": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CurrentStreak(); ok {
+		if err := user.CurrentStreakValidator(v); err != nil {
+			return &ValidationError{Name: "current_streak", err: fmt.Errorf(`ent: validator failed for field "User.current_streak": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LongestStreak(); ok {
+		if err := user.LongestStreakValidator(v); err != nil {
+			return &ValidationError{Name: "longest_streak", err: fmt.Errorf(`ent: validator failed for field "User.longest_streak": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -269,6 +515,33 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.LastLoginAtCleared() {
 		_spec.ClearField(user.FieldLastLoginAt, field.TypeTime)
 	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(user.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Points(); ok {
+		_spec.SetField(user.FieldPoints, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPoints(); ok {
+		_spec.AddField(user.FieldPoints, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CurrentStreak(); ok {
+		_spec.SetField(user.FieldCurrentStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCurrentStreak(); ok {
+		_spec.AddField(user.FieldCurrentStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LongestStreak(); ok {
+		_spec.SetField(user.FieldLongestStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLongestStreak(); ok {
+		_spec.AddField(user.FieldLongestStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastCheckInAt(); ok {
+		_spec.SetField(user.FieldLastCheckInAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastCheckInAtCleared() {
+		_spec.ClearField(user.FieldLastCheckInAt, field.TypeTime)
+	}
 	if _u.mutation.RefreshTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -307,6 +580,186 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartnerEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartnerEventsIDs(); len(nodes) > 0 && !_u.mutation.PartnerEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartnerEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CheckInsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCheckInsIDs(); len(nodes) > 0 && !_u.mutation.CheckInsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CheckInsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FeedbackCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedFeedbackIDs(); len(nodes) > 0 && !_u.mutation.FeedbackCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FeedbackIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.BadgesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBadgesIDs(); len(nodes) > 0 && !_u.mutation.BadgesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BadgesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -430,6 +883,89 @@ func (_u *UserUpdateOne) ClearLastLoginAt() *UserUpdateOne {
 	return _u
 }
 
+// SetPoints sets the "points" field.
+func (_u *UserUpdateOne) SetPoints(v int) *UserUpdateOne {
+	_u.mutation.ResetPoints()
+	_u.mutation.SetPoints(v)
+	return _u
+}
+
+// SetNillablePoints sets the "points" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillablePoints(v *int) *UserUpdateOne {
+	if v != nil {
+		_u.SetPoints(*v)
+	}
+	return _u
+}
+
+// AddPoints adds value to the "points" field.
+func (_u *UserUpdateOne) AddPoints(v int) *UserUpdateOne {
+	_u.mutation.AddPoints(v)
+	return _u
+}
+
+// SetCurrentStreak sets the "current_streak" field.
+func (_u *UserUpdateOne) SetCurrentStreak(v int) *UserUpdateOne {
+	_u.mutation.ResetCurrentStreak()
+	_u.mutation.SetCurrentStreak(v)
+	return _u
+}
+
+// SetNillableCurrentStreak sets the "current_streak" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableCurrentStreak(v *int) *UserUpdateOne {
+	if v != nil {
+		_u.SetCurrentStreak(*v)
+	}
+	return _u
+}
+
+// AddCurrentStreak adds value to the "current_streak" field.
+func (_u *UserUpdateOne) AddCurrentStreak(v int) *UserUpdateOne {
+	_u.mutation.AddCurrentStreak(v)
+	return _u
+}
+
+// SetLongestStreak sets the "longest_streak" field.
+func (_u *UserUpdateOne) SetLongestStreak(v int) *UserUpdateOne {
+	_u.mutation.ResetLongestStreak()
+	_u.mutation.SetLongestStreak(v)
+	return _u
+}
+
+// SetNillableLongestStreak sets the "longest_streak" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableLongestStreak(v *int) *UserUpdateOne {
+	if v != nil {
+		_u.SetLongestStreak(*v)
+	}
+	return _u
+}
+
+// AddLongestStreak adds value to the "longest_streak" field.
+func (_u *UserUpdateOne) AddLongestStreak(v int) *UserUpdateOne {
+	_u.mutation.AddLongestStreak(v)
+	return _u
+}
+
+// SetLastCheckInAt sets the "last_check_in_at" field.
+func (_u *UserUpdateOne) SetLastCheckInAt(v time.Time) *UserUpdateOne {
+	_u.mutation.SetLastCheckInAt(v)
+	return _u
+}
+
+// SetNillableLastCheckInAt sets the "last_check_in_at" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableLastCheckInAt(v *time.Time) *UserUpdateOne {
+	if v != nil {
+		_u.SetLastCheckInAt(*v)
+	}
+	return _u
+}
+
+// ClearLastCheckInAt clears the value of the "last_check_in_at" field.
+func (_u *UserUpdateOne) ClearLastCheckInAt() *UserUpdateOne {
+	_u.mutation.ClearLastCheckInAt()
+	return _u
+}
+
 // AddRefreshTokenIDs adds the "refresh_tokens" edge to the RefreshToken entity by IDs.
 func (_u *UserUpdateOne) AddRefreshTokenIDs(ids ...uuid.UUID) *UserUpdateOne {
 	_u.mutation.AddRefreshTokenIDs(ids...)
@@ -443,6 +979,66 @@ func (_u *UserUpdateOne) AddRefreshTokens(v ...*RefreshToken) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddRefreshTokenIDs(ids...)
+}
+
+// AddPartnerEventIDs adds the "partner_events" edge to the Event entity by IDs.
+func (_u *UserUpdateOne) AddPartnerEventIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddPartnerEventIDs(ids...)
+	return _u
+}
+
+// AddPartnerEvents adds the "partner_events" edges to the Event entity.
+func (_u *UserUpdateOne) AddPartnerEvents(v ...*Event) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddPartnerEventIDs(ids...)
+}
+
+// AddCheckInIDs adds the "check_ins" edge to the CheckIn entity by IDs.
+func (_u *UserUpdateOne) AddCheckInIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddCheckInIDs(ids...)
+	return _u
+}
+
+// AddCheckIns adds the "check_ins" edges to the CheckIn entity.
+func (_u *UserUpdateOne) AddCheckIns(v ...*CheckIn) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCheckInIDs(ids...)
+}
+
+// AddFeedbackIDs adds the "feedback" edge to the Feedback entity by IDs.
+func (_u *UserUpdateOne) AddFeedbackIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddFeedbackIDs(ids...)
+	return _u
+}
+
+// AddFeedback adds the "feedback" edges to the Feedback entity.
+func (_u *UserUpdateOne) AddFeedback(v ...*Feedback) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddFeedbackIDs(ids...)
+}
+
+// AddBadgeIDs adds the "badges" edge to the UserBadge entity by IDs.
+func (_u *UserUpdateOne) AddBadgeIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddBadgeIDs(ids...)
+	return _u
+}
+
+// AddBadges adds the "badges" edges to the UserBadge entity.
+func (_u *UserUpdateOne) AddBadges(v ...*UserBadge) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddBadgeIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -469,6 +1065,90 @@ func (_u *UserUpdateOne) RemoveRefreshTokens(v ...*RefreshToken) *UserUpdateOne 
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRefreshTokenIDs(ids...)
+}
+
+// ClearPartnerEvents clears all "partner_events" edges to the Event entity.
+func (_u *UserUpdateOne) ClearPartnerEvents() *UserUpdateOne {
+	_u.mutation.ClearPartnerEvents()
+	return _u
+}
+
+// RemovePartnerEventIDs removes the "partner_events" edge to Event entities by IDs.
+func (_u *UserUpdateOne) RemovePartnerEventIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemovePartnerEventIDs(ids...)
+	return _u
+}
+
+// RemovePartnerEvents removes "partner_events" edges to Event entities.
+func (_u *UserUpdateOne) RemovePartnerEvents(v ...*Event) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemovePartnerEventIDs(ids...)
+}
+
+// ClearCheckIns clears all "check_ins" edges to the CheckIn entity.
+func (_u *UserUpdateOne) ClearCheckIns() *UserUpdateOne {
+	_u.mutation.ClearCheckIns()
+	return _u
+}
+
+// RemoveCheckInIDs removes the "check_ins" edge to CheckIn entities by IDs.
+func (_u *UserUpdateOne) RemoveCheckInIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveCheckInIDs(ids...)
+	return _u
+}
+
+// RemoveCheckIns removes "check_ins" edges to CheckIn entities.
+func (_u *UserUpdateOne) RemoveCheckIns(v ...*CheckIn) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCheckInIDs(ids...)
+}
+
+// ClearFeedback clears all "feedback" edges to the Feedback entity.
+func (_u *UserUpdateOne) ClearFeedback() *UserUpdateOne {
+	_u.mutation.ClearFeedback()
+	return _u
+}
+
+// RemoveFeedbackIDs removes the "feedback" edge to Feedback entities by IDs.
+func (_u *UserUpdateOne) RemoveFeedbackIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveFeedbackIDs(ids...)
+	return _u
+}
+
+// RemoveFeedback removes "feedback" edges to Feedback entities.
+func (_u *UserUpdateOne) RemoveFeedback(v ...*Feedback) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveFeedbackIDs(ids...)
+}
+
+// ClearBadges clears all "badges" edges to the UserBadge entity.
+func (_u *UserUpdateOne) ClearBadges() *UserUpdateOne {
+	_u.mutation.ClearBadges()
+	return _u
+}
+
+// RemoveBadgeIDs removes the "badges" edge to UserBadge entities by IDs.
+func (_u *UserUpdateOne) RemoveBadgeIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveBadgeIDs(ids...)
+	return _u
+}
+
+// RemoveBadges removes "badges" edges to UserBadge entities.
+func (_u *UserUpdateOne) RemoveBadges(v ...*UserBadge) *UserUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveBadgeIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -547,6 +1227,21 @@ func (_u *UserUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "User.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Points(); ok {
+		if err := user.PointsValidator(v); err != nil {
+			return &ValidationError{Name: "points", err: fmt.Errorf(`ent: validator failed for field "User.points": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CurrentStreak(); ok {
+		if err := user.CurrentStreakValidator(v); err != nil {
+			return &ValidationError{Name: "current_streak", err: fmt.Errorf(`ent: validator failed for field "User.current_streak": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.LongestStreak(); ok {
+		if err := user.LongestStreakValidator(v); err != nil {
+			return &ValidationError{Name: "longest_streak", err: fmt.Errorf(`ent: validator failed for field "User.longest_streak": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -603,6 +1298,33 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	if _u.mutation.LastLoginAtCleared() {
 		_spec.ClearField(user.FieldLastLoginAt, field.TypeTime)
 	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(user.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Points(); ok {
+		_spec.SetField(user.FieldPoints, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPoints(); ok {
+		_spec.AddField(user.FieldPoints, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CurrentStreak(); ok {
+		_spec.SetField(user.FieldCurrentStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCurrentStreak(); ok {
+		_spec.AddField(user.FieldCurrentStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LongestStreak(); ok {
+		_spec.SetField(user.FieldLongestStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedLongestStreak(); ok {
+		_spec.AddField(user.FieldLongestStreak, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastCheckInAt(); ok {
+		_spec.SetField(user.FieldLastCheckInAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastCheckInAtCleared() {
+		_spec.ClearField(user.FieldLastCheckInAt, field.TypeTime)
+	}
 	if _u.mutation.RefreshTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -641,6 +1363,186 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(refreshtoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PartnerEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedPartnerEventsIDs(); len(nodes) > 0 && !_u.mutation.PartnerEventsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PartnerEventsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.PartnerEventsTable,
+			Columns: []string{user.PartnerEventsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(event.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CheckInsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCheckInsIDs(); len(nodes) > 0 && !_u.mutation.CheckInsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CheckInsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.CheckInsTable,
+			Columns: []string{user.CheckInsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(checkin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.FeedbackCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedFeedbackIDs(); len(nodes) > 0 && !_u.mutation.FeedbackCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.FeedbackIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.FeedbackTable,
+			Columns: []string{user.FeedbackColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(feedback.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.BadgesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedBadgesIDs(); len(nodes) > 0 && !_u.mutation.BadgesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.BadgesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.BadgesTable,
+			Columns: []string{user.BadgesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userbadge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

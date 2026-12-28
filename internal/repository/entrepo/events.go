@@ -35,6 +35,7 @@ func toEvent(e *ent.Event) *domain.Event {
 		Version:          e.Version,
 		CreatedBy:        e.CreatedBy,
 		UpdatedBy:        e.UpdatedBy,
+		PartnerID:        e.PartnerID,
 		CreatedAt:        e.CreatedAt,
 		UpdatedAt:        e.UpdatedAt,
 	}
@@ -78,6 +79,7 @@ func (r *EventRepo) Create(ctx context.Context, e *domain.Event) (*domain.Event,
 		SetStatus(event.Status(e.Status)).
 		SetCreatedBy(e.CreatedBy).
 		SetUpdatedBy(e.UpdatedBy).
+		SetNillablePartnerID(e.PartnerID).
 		Save(ctx)
 	if err != nil {
 		return nil, mapErr(err, eventEntity, "")
@@ -113,6 +115,12 @@ func (r *EventRepo) List(ctx context.Context, f repository.EventFilter) (domain.
 	}
 	if f.VenueID != nil {
 		q = q.Where(event.VenueID(*f.VenueID))
+	}
+	if f.CreatedBy != nil {
+		q = q.Where(event.CreatedBy(*f.CreatedBy))
+	}
+	if f.PartnerID != nil {
+		q = q.Where(event.PartnerID(*f.PartnerID))
 	}
 
 	total, err := q.Clone().Count(ctx)
@@ -179,6 +187,25 @@ func (r *EventRepo) Update(ctx context.Context, id uuid.UUID, expectedVersion in
 		}
 	}
 
+	return r.saveVersioned(ctx, id, m)
+}
+
+func (r *EventRepo) SetPartner(ctx context.Context, id uuid.UUID, expectedVersion int, partnerID *uuid.UUID, updatedBy uuid.UUID) (*domain.Event, error) {
+	m := r.db(ctx).Event.UpdateOneID(id).
+		Where(event.Version(expectedVersion)).
+		AddVersion(1).
+		SetUpdatedBy(updatedBy)
+	if partnerID != nil {
+		m.SetPartnerID(*partnerID)
+	} else {
+		m.ClearPartnerID()
+	}
+	return r.saveVersioned(ctx, id, m)
+}
+
+// saveVersioned runs a version-guarded update and tells "row is gone"
+// (not_found) apart from "version moved on" (conflict).
+func (r *EventRepo) saveVersioned(ctx context.Context, id uuid.UUID, m *ent.EventUpdateOne) (*domain.Event, error) {
 	if _, err := m.Save(ctx); err != nil {
 		if ent.IsNotFound(err) {
 			if exists, exErr := r.db(ctx).Event.Query().Where(event.ID(id)).Exist(ctx); exErr == nil && exists {

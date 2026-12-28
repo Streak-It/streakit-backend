@@ -29,6 +29,13 @@ type LoginInput struct {
 	ClientIP string
 }
 
+type RegisterInput struct {
+	Name     string
+	Email    string
+	Password string
+	ClientIP string
+}
+
 type ChangePasswordInput struct {
 	CurrentPassword string
 	NewPassword     string
@@ -41,6 +48,9 @@ type BootstrapInput struct {
 }
 
 type AuthService interface {
+	// Register creates an attendee account and logs it in. Every other role
+	// is created by staff, so there is no way to choose a role here.
+	Register(ctx context.Context, in RegisterInput) (*domain.User, *Session, error)
 	Login(ctx context.Context, in LoginInput) (*domain.User, *Session, error)
 	// Refresh rotates the refresh token. Reuse of a revoked token revokes
 	// every session of its owner.
@@ -84,13 +94,57 @@ func NewAuthService(d AuthDeps) AuthService {
 	return &authService{AuthDeps: d, audit: auditor{d.Audit}}
 }
 
+// allowAttempt applies the shared login/register rate limits.
+func (s *authService) allowAttempt(ip, email string) bool {
+	// Check both buckets so neither is skipped by short-circuiting.
+	ipOK := s.IPLimiter == nil || s.IPLimiter.Allow("ip:"+ip)
+	emailOK := s.EmailLimiter == nil || s.EmailLimiter.Allow("email:"+email)
+	return ipOK && emailOK
+}
+
+func (s *authService) Register(ctx context.Context, in RegisterInput) (*domain.User, *Session, error) {
+	if !s.allowAttempt(in.ClientIP, normalizeEmail(in.Email)) {
+		return nil, nil, apperror.RateLimited()
+	}
+	name, email, errs := validateNewAccount(in.Name, in.Email, in.Password)
+	if err := errs.err(); err != nil {
+		return nil, nil, err
+	}
+	hash, err := s.Hasher.Hash(in.Password)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var (
+		u       *domain.User
+		session *Session
+	)
+	err = s.Tx.WithinTx(ctx, func(ctx context.Context) error {
+		var err error
+		u, err = s.Users.Create(ctx, &domain.User{
+			Name:         name,
+			Email:        email,
+			PasswordHash: hash,
+			Role:         domain.RoleAttendee,
+			Status:       domain.UserActive,
+		})
+		if err != nil {
+			return err
+		}
+		if session, err = s.issueSession(ctx, u); err != nil {
+			return err
+		}
+		return s.audit.record(ctx, &u.ID, ActionAuthRegister, domain.EntityUser, u.ID, nil, userSnapshot(u))
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return u, session, nil
+}
+
 func (s *authService) Login(ctx context.Context, in LoginInput) (*domain.User, *Session, error) {
 	email := normalizeEmail(in.Email)
-
-	// Check both buckets so neither is skipped by short-circuiting.
-	ipOK := s.IPLimiter == nil || s.IPLimiter.Allow("ip:"+in.ClientIP)
-	emailOK := s.EmailLimiter == nil || s.EmailLimiter.Allow("email:"+email)
-	if !ipOK || !emailOK {
+	if !s.allowAttempt(in.ClientIP, email) {
 		return nil, nil, apperror.RateLimited()
 	}
 

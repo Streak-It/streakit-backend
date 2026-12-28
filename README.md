@@ -1,6 +1,21 @@
 # StreakIt API
 
-Staff (super admin / admin) backend — Go, Gin, Ent, Postgres. Design: [docs/staff-foundation-api.md](docs/staff-foundation-api.md).
+Event backend for four roles — Go, Gin, Ent, Postgres.
+
+- How everything works, with diagrams: [docs/complete.md](docs/complete.md)
+- Request walkthrough for Postman: [docs/postman-api-test.md](docs/postman-api-test.md)
+- Original staff design: [docs/staff-foundation-api.md](docs/staff-foundation-api.md)
+
+## Roles and routes
+
+| Role | Account created by | Routes (under `/api/v1`) | Sees |
+| --- | --- | --- | --- |
+| `super_admin` | bootstrap / super admin | `/team/users`, `/partners`, `/attendees`, `/venues`, `/artists`, `/events`, `/audit` | everything |
+| `admin` | super admin | same, without team writes or attendee blocking | own events and partners, attendees of own events |
+| `partner` | staff | `/partner/events` (read-only, with stats and feedback) | assigned events |
+| `attendee` | self (`POST /auth/register`) | `/attendee/...` (events, check-in, feedback, history, progress, badges) | published events |
+
+A wrong role gets `403`; a row outside your scope gets `404`.
 
 ## Quick start
 
@@ -14,6 +29,11 @@ Swagger UI: <http://localhost:8080/swagger/index.html> (on in every environment,
 including production; set `SWAGGER_ENABLED=false` to hide it).
 Call `POST /auth/login` first — the session lives in HttpOnly cookies, so the
 UI's "Try it out" calls are authenticated automatically.
+
+Endpoints are grouped by who can call them: Public, Any logged-in user, Super
+Admin (`super_admin`), Admin (Sub-admin) (`admin`), Partner and Attendee. An
+endpoint shared by several roles is listed under each one. Inside a role they are
+split by resource (Events, Venues, ...), using tags named `Role - Resource`.
 
 ### Upgrading an existing local DB
 
@@ -81,3 +101,4 @@ and apply `migrations/` with Atlas.
 - `PATCH` on venues and events requires the current `version`; a stale
   version returns `409 conflict`.
 - Status changes use `POST /:id/<action>` (block, retire, hide, publish, …).
+- There are no hard deletes; "delete" means block / retire / hide / cancel.

@@ -26,7 +26,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "List artists",
                 "parameters": [
@@ -103,7 +104,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "Create an artist",
                 "parameters": [
@@ -156,7 +158,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "Get an artist",
                 "parameters": [
@@ -210,7 +213,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "Rename an artist",
                 "parameters": [
@@ -280,7 +284,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "Hide an artist",
                 "parameters": [
@@ -335,7 +340,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "artists"
+                    "Super Admin - Artists",
+                    "Admin (Sub-admin) - Artists"
                 ],
                 "summary": "Unhide an artist",
                 "parameters": [
@@ -376,6 +382,703 @@ const docTemplate = `{
                 }
             }
         },
+        "/attendee/badges/{code}/share": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - My progress"
+                ],
+                "summary": "Share text for a badge I earned",
+                "parameters": [
+                    {
+                        "enum": [
+                            "first_checkin",
+                            "streak_3",
+                            "streak_7",
+                            "events_10",
+                            "first_feedback"
+                        ],
+                        "type": "string",
+                        "description": "Badge code",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.BadgeShareResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "badge not earned",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "unknown badge code",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/events": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Drafts are never returned. Cancelled events stay visible with status ` + "`" + `cancelled` + "`" + `.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - Events"
+                ],
+                "summary": "List published events",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "name": "venue_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_PublicEventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "not an attendee",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/events/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - Events"
+                ],
+                "summary": "Get a published event with its lineup",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PublicEventDetailResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "missing or not published",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/events/{id}/check-in": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Awards 10 points and updates streak and badges. Open from doors (or 2h before start) until the expected end (or 8h after start).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - Events"
+                ],
+                "summary": "Check in to an event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.CheckInResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "missing or not published",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "already checked in, cancelled, or outside the check-in window",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/events/{id}/feedback": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Requires a prior check-in. One rating per event.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - Events"
+                ],
+                "summary": "Rate an event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Rating",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubmitFeedbackRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.OwnFeedbackResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "not checked in, or already rated",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/history": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Newest check-in first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - My progress"
+                ],
+                "summary": "My attendance history",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_HistoryItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/attendee/me/progress": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Attendee - My progress"
+                ],
+                "summary": "My points, streaks and badges",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ProgressResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/attendees": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Super admins see every attendee; admins only attendees who checked in to at least one of their events.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Attendees",
+                    "Admin (Sub-admin) - Attendees"
+                ],
+                "summary": "List attendees",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 100,
+                        "type": "string",
+                        "description": "Q matches name or email.",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "blocked"
+                        ],
+                        "type": "string",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_AttendeeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendees/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Attendees",
+                    "Admin (Sub-admin) - Attendees"
+                ],
+                "summary": "Get an attendee",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Attendee ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AttendeeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "missing or out of scope",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendees/{id}/block": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Revokes all of the attendee's sessions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Attendees"
+                ],
+                "summary": "Block an attendee (super admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Attendee ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AttendeeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "already blocked",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/attendees/{id}/unblock": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Attendees"
+                ],
+                "summary": "Unblock an attendee (super admin)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Attendee ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.AttendeeResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "not blocked",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/audit": {
             "get": {
                 "security": [
@@ -388,7 +1091,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "audit"
+                    "Super Admin - Audit log",
+                    "Admin (Sub-admin) - Audit log"
                 ],
                 "summary": "Read the audit log",
                 "parameters": [
@@ -409,7 +1113,10 @@ const docTemplate = `{
                             "user",
                             "venue",
                             "artist",
-                            "event"
+                            "event",
+                            "check_in",
+                            "feedback",
+                            "badge"
                         ],
                         "type": "string",
                         "name": "entity_type",
@@ -488,7 +1195,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Public - Auth"
                 ],
                 "summary": "Log in with email and password",
                 "parameters": [
@@ -558,7 +1265,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Public - Auth"
                 ],
                 "summary": "Log out",
                 "responses": {
@@ -582,7 +1289,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Any logged-in user - My account"
                 ],
                 "summary": "Current user",
                 "responses": {
@@ -628,7 +1335,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Any logged-in user - My account"
                 ],
                 "summary": "Change own password",
                 "parameters": [
@@ -674,7 +1381,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "auth"
+                    "Public - Auth"
                 ],
                 "summary": "Rotate the session",
                 "responses": {
@@ -705,6 +1412,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/register": {
+            "post": {
+                "description": "Public. Always creates an ` + "`" + `attendee` + "`" + ` account and logs it in by setting the same HttpOnly cookies as login. Shares the login rate limits.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Public - Auth"
+                ],
+                "summary": "Register as an attendee",
+                "parameters": [
+                    {
+                        "description": "New account",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.ProfileResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "headers": {
+                            "Set-Cookie": {
+                                "type": "string",
+                                "description": "access_token and refresh_token (HttpOnly)"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "email already in use",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "validation_error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/events": {
             "get": {
                 "security": [
@@ -712,12 +1489,13 @@ const docTemplate = `{
                         "CookieAuth": []
                     }
                 ],
-                "description": "Sort by created_at (default desc), updated_at, scheduled_start_at or title.",
+                "description": "Super admins see every event; admins only events they created. Sort by created_at (default desc), updated_at, scheduled_start_at or title.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "List events",
                 "parameters": [
@@ -804,7 +1582,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Create a draft event",
                 "parameters": [
@@ -857,7 +1636,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Get an event with its lineup",
                 "parameters": [
@@ -911,7 +1691,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Update event fields",
                 "parameters": [
@@ -987,7 +1768,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Cancel a published event",
                 "parameters": [
@@ -1028,6 +1810,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/events/{id}/feedback": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Never includes attendee email or ID. Sort by created_at (default desc) or rating.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
+                ],
+                "summary": "List event feedback",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_FeedbackResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/events/{id}/lineup": {
             "put": {
                 "security": [
@@ -1043,7 +1901,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Replace the lineup",
                 "parameters": [
@@ -1099,6 +1958,78 @@ const docTemplate = `{
                 }
             }
         },
+        "/events/{id}/partner": {
+            "put": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "` + "`" + `partner_id` + "`" + ` must be an active partner in your scope (admins: partners they created). Send null to clear.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
+                ],
+                "summary": "Assign or clear the event's partner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Partner",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.AssignPartnerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EventDetailResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "partner missing, out of scope or blocked",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/events/{id}/postpone": {
             "post": {
                 "security": [
@@ -1114,7 +2045,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Postpone a published event to new times",
                 "parameters": [
@@ -1185,7 +2117,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Publish a draft event",
                 "parameters": [
@@ -1246,7 +2179,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Restore a cancelled event",
                 "parameters": [
@@ -1287,6 +2221,60 @@ const docTemplate = `{
                 }
             }
         },
+        "/events/{id}/stats": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "` + "`" + `average_rating` + "`" + ` is null when there is no feedback.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
+                ],
+                "summary": "Attendance and rating stats",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EventStatsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/events/{id}/unpublish": {
             "post": {
                 "security": [
@@ -1301,7 +2289,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "events"
+                    "Super Admin - Events",
+                    "Admin (Sub-admin) - Events"
                 ],
                 "summary": "Unpublish a scheduled event (back to draft)",
                 "parameters": [
@@ -1348,7 +2337,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "health"
+                    "Public - Health"
                 ],
                 "summary": "Liveness probe",
                 "responses": {
@@ -1373,13 +2362,675 @@ const docTemplate = `{
                 }
             }
         },
+        "/partner/events": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Partner - My events"
+                ],
+                "summary": "List my assigned events",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "type": "string",
+                        "name": "publish_state",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "scheduled",
+                            "cancelled",
+                            "postponed"
+                        ],
+                        "type": "string",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_EventResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "403": {
+                        "description": "not a partner",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partner/events/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Partner - My events"
+                ],
+                "summary": "Get one of my assigned events",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EventDetailResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "not assigned to you",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partner/events/{id}/feedback": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Attendee name, rating and comment only: no email, no attendee ID.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Partner - Stats and feedback"
+                ],
+                "summary": "Feedback for my event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_FeedbackResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "not assigned to you",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partner/events/{id}/stats": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Partner - Stats and feedback"
+                ],
+                "summary": "Attendance and rating stats for my event",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Event ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.EventStatsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "not assigned to you",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partners": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Super admins see every partner; admins only partners they created. ` + "`" + `q` + "`" + ` matches name or email.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "List partners",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 20,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 100,
+                        "type": "string",
+                        "description": "Q matches name or email.",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "maxLength": 64,
+                        "type": "string",
+                        "example": "-created_at",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "blocked"
+                        ],
+                        "type": "string",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/response.Page-dto_PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "Create a partner account",
+                "parameters": [
+                    {
+                        "description": "New partner",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreatePartnerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "409": {
+                        "description": "email already in use",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partners/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "Get a partner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Partner ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "missing or created by another admin",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "Update a partner's name / email",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Partner ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to change",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "email already in use",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partners/{id}/block": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Revokes all of the partner's sessions.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "Block a partner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Partner ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "already blocked",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
+        "/partners/{id}/unblock": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Super Admin - Partners",
+                    "Admin (Sub-admin) - Partners"
+                ],
+                "summary": "Unblock a partner",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Partner ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.Success"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.PartnerResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    },
+                    "409": {
+                        "description": "not blocked",
+                        "schema": {
+                            "$ref": "#/definitions/response.Failure"
+                        }
+                    }
+                }
+            }
+        },
         "/ready": {
             "get": {
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "health"
+                    "Public - Health"
                 ],
                 "summary": "Readiness probe",
                 "responses": {
@@ -1433,7 +3084,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team",
+                    "Admin (Sub-admin) - Team"
                 ],
                 "summary": "List team users",
                 "parameters": [
@@ -1524,7 +3176,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team"
                 ],
                 "summary": "Create a team user (super admin)",
                 "parameters": [
@@ -1589,7 +3241,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team",
+                    "Admin (Sub-admin) - Team"
                 ],
                 "summary": "Get a team user",
                 "parameters": [
@@ -1642,7 +3295,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team"
                 ],
                 "summary": "Update name / email (super admin)",
                 "parameters": [
@@ -1719,7 +3372,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team"
                 ],
                 "summary": "Block a user (super admin)",
                 "parameters": [
@@ -1781,7 +3434,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team"
                 ],
                 "summary": "Change a user's role (super admin)",
                 "parameters": [
@@ -1851,7 +3504,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "team"
+                    "Super Admin - Team"
                 ],
                 "summary": "Unblock a user (super admin)",
                 "parameters": [
@@ -1904,7 +3557,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "List venues",
                 "parameters": [
@@ -1986,7 +3640,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "Create a venue",
                 "parameters": [
@@ -2039,7 +3694,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "Get a venue",
                 "parameters": [
@@ -2093,7 +3749,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "Update a venue",
                 "parameters": [
@@ -2169,7 +3826,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "Restore a retired venue",
                 "parameters": [
@@ -2224,7 +3882,8 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "venues"
+                    "Super Admin - Venues",
+                    "Admin (Sub-admin) - Venues"
                 ],
                 "summary": "Retire a venue",
                 "parameters": [
@@ -2320,6 +3979,23 @@ const docTemplate = `{
                 "ArtistHidden"
             ]
         },
+        "domain.BadgeCode": {
+            "type": "string",
+            "enum": [
+                "first_checkin",
+                "streak_3",
+                "streak_7",
+                "events_10",
+                "first_feedback"
+            ],
+            "x-enum-varnames": [
+                "BadgeFirstCheckin",
+                "BadgeStreak3",
+                "BadgeStreak7",
+                "BadgeEvents10",
+                "BadgeFirstFeedback"
+            ]
+        },
         "domain.Billing": {
             "type": "string",
             "enum": [
@@ -2359,11 +4035,15 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "super_admin",
-                "admin"
+                "admin",
+                "partner",
+                "attendee"
             ],
             "x-enum-varnames": [
                 "RoleSuperAdmin",
-                "RoleAdmin"
+                "RoleAdmin",
+                "RolePartner",
+                "RoleAttendee"
             ]
         },
         "domain.UserStatus": {
@@ -2420,6 +4100,61 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AssignPartnerRequest": {
+            "type": "object",
+            "properties": {
+                "partner_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "x-nullable": true
+                }
+            }
+        },
+        "dto.AttendeeResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "current_streak": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "email": {
+                    "type": "string",
+                    "example": "asha@example.com"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "longest_streak": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Asha Rao"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 30
+                },
+                "status": {
+                    "enum": [
+                        "active",
+                        "blocked"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.UserStatus"
+                        }
+                    ]
+                }
+            }
+        },
         "dto.AuditEntryResponse": {
             "type": "object",
             "properties": {
@@ -2456,6 +4191,37 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.BadgeShareResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "enum": [
+                        "first_checkin",
+                        "streak_3",
+                        "streak_7",
+                        "events_10",
+                        "first_feedback"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.BadgeCode"
+                        }
+                    ]
+                },
+                "description": {
+                    "type": "string",
+                    "example": "Checked in to your first event."
+                },
+                "share_text": {
+                    "type": "string",
+                    "example": "I earned First night out on StreakIt: Checked in to your first event."
+                },
+                "title": {
+                    "type": "string",
+                    "example": "First night out"
+                }
+            }
+        },
         "dto.ChangePasswordRequest": {
             "type": "object",
             "required": [
@@ -2487,6 +4253,38 @@ const docTemplate = `{
                         "admin"
                     ],
                     "example": "admin"
+                }
+            }
+        },
+        "dto.CheckInResponse": {
+            "type": "object",
+            "properties": {
+                "checked_in_at": {
+                    "type": "string"
+                },
+                "current_streak": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "longest_streak": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "new_badges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BadgeCode"
+                    },
+                    "example": [
+                        "first_checkin"
+                    ]
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
@@ -2538,6 +4336,32 @@ const docTemplate = `{
                 "venue_id": {
                     "type": "string",
                     "format": "uuid"
+                }
+            }
+        },
+        "dto.CreatePartnerRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "name",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "partner@example.com"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Club Owner"
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 12,
+                    "example": "a-long-partner-password"
                 }
             }
         },
@@ -2609,6 +4433,36 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.EarnedBadgeResponse": {
+            "type": "object",
+            "properties": {
+                "awarded_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "enum": [
+                        "first_checkin",
+                        "streak_3",
+                        "streak_7",
+                        "events_10",
+                        "first_feedback"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.BadgeCode"
+                        }
+                    ]
+                },
+                "description": {
+                    "type": "string",
+                    "example": "Checked in to your first event."
+                },
+                "title": {
+                    "type": "string",
+                    "example": "First night out"
+                }
+            }
+        },
         "dto.EventDetailResponse": {
             "type": "object",
             "properties": {
@@ -2635,6 +4489,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.LineupEntryResponse"
                     }
+                },
+                "partner_id": {
+                    "type": "string"
                 },
                 "publish_state": {
                     "enum": [
@@ -2704,6 +4561,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "partner_id": {
+                    "type": "string"
+                },
                 "publish_state": {
                     "enum": [
                         "draft",
@@ -2748,6 +4608,76 @@ const docTemplate = `{
                 "version": {
                     "type": "integer",
                     "example": 1
+                }
+            }
+        },
+        "dto.EventStatsResponse": {
+            "type": "object",
+            "properties": {
+                "attendance_count": {
+                    "type": "integer",
+                    "example": 120
+                },
+                "average_rating": {
+                    "description": "AverageRating is null when there is no feedback.",
+                    "type": "number",
+                    "x-nullable": true,
+                    "example": 4.35
+                },
+                "feedback_count": {
+                    "type": "integer",
+                    "example": 45
+                }
+            }
+        },
+        "dto.FeedbackResponse": {
+            "type": "object",
+            "properties": {
+                "attendee_name": {
+                    "type": "string",
+                    "example": "Asha Rao"
+                },
+                "comment": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "rating": {
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        },
+        "dto.HistoryItemResponse": {
+            "type": "object",
+            "properties": {
+                "checked_in_at": {
+                    "type": "string"
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "scheduled_start_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "scheduled",
+                        "cancelled",
+                        "postponed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EventStatus"
+                        }
+                    ]
+                },
+                "title": {
+                    "type": "string"
+                },
+                "venue_id": {
+                    "type": "string"
                 }
             }
         },
@@ -2835,6 +4765,74 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.OwnFeedbackResponse": {
+            "type": "object",
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "event_id": {
+                    "type": "string"
+                },
+                "rating": {
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        },
+        "dto.PartnerResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "partner@example.com"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Club Owner"
+                },
+                "role": {
+                    "enum": [
+                        "partner"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.Role"
+                        }
+                    ],
+                    "example": "partner"
+                },
+                "status": {
+                    "enum": [
+                        "active",
+                        "blocked"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.UserStatus"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.PostponeEventRequest": {
             "type": "object",
             "required": [
@@ -2873,7 +4871,9 @@ const docTemplate = `{
                 "role": {
                     "enum": [
                         "super_admin",
-                        "admin"
+                        "admin",
+                        "partner",
+                        "attendee"
                     ],
                     "allOf": [
                         {
@@ -2881,6 +4881,171 @@ const docTemplate = `{
                         }
                     ],
                     "example": "super_admin"
+                }
+            }
+        },
+        "dto.ProgressResponse": {
+            "type": "object",
+            "properties": {
+                "badges": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.EarnedBadgeResponse"
+                    }
+                },
+                "current_streak": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "longest_streak": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 10
+                }
+            }
+        },
+        "dto.PublicEventDetailResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "doors_open_at": {
+                    "type": "string"
+                },
+                "expected_end_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lineup": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicLineupEntryResponse"
+                    }
+                },
+                "scheduled_start_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "scheduled",
+                        "cancelled",
+                        "postponed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EventStatus"
+                        }
+                    ]
+                },
+                "ticket_url": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "venue_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PublicEventResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "doors_open_at": {
+                    "type": "string"
+                },
+                "expected_end_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "scheduled_start_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "scheduled",
+                        "cancelled",
+                        "postponed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EventStatus"
+                        }
+                    ]
+                },
+                "ticket_url": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "venue_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PublicLineupEntryResponse": {
+            "type": "object",
+            "properties": {
+                "artist_id": {
+                    "type": "string"
+                },
+                "artist_name": {
+                    "type": "string"
+                },
+                "artist_slug": {
+                    "type": "string"
+                },
+                "billing": {
+                    "enum": [
+                        "headliner",
+                        "support"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.Billing"
+                        }
+                    ]
+                },
+                "sort_order": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "name",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "asha@example.com"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Asha Rao"
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 256,
+                    "minLength": 12,
+                    "example": "a-long-attendee-password"
                 }
             }
         },
@@ -2896,6 +5061,25 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.LineupItemRequest"
                     }
+                }
+            }
+        },
+        "dto.SubmitFeedbackRequest": {
+            "type": "object",
+            "required": [
+                "rating"
+            ],
+            "properties": {
+                "comment": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "example": "Great sound, long queue."
+                },
+                "rating": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1,
+                    "example": 5
                 }
             }
         },
@@ -3163,6 +5347,29 @@ const docTemplate = `{
                 }
             }
         },
+        "response.Page-dto_AttendeeResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AttendeeResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
         "response.Page-dto_AuditEntryResponse": {
             "type": "object",
             "properties": {
@@ -3193,6 +5400,98 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.EventResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "response.Page-dto_FeedbackResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.FeedbackResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "response.Page-dto_HistoryItemResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.HistoryItemResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "response.Page-dto_PartnerResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PartnerResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "response.Page-dto_PublicEventResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicEventResponse"
                     }
                 },
                 "page": {
@@ -3277,7 +5576,117 @@ const docTemplate = `{
             "name": "access_token",
             "in": "cookie"
         }
-    }
+    },
+    "tags": [
+        {
+            "description": "No login needed: register, log in, refresh, log out and health checks. Start here with POST /auth/login.",
+            "name": "Public"
+        },
+        {
+            "description": "Works for all four roles once logged in: own profile and password.",
+            "name": "Any logged-in user"
+        },
+        {
+            "description": "Role super_admin, the main admin. Sees and manages everything. Only this role can create, edit, block or change the role of team users, and block or unblock attendees.",
+            "name": "Super Admin"
+        },
+        {
+            "description": "Role admin, the sub-admin. Manages venues and artists, but only the partners and events they created, and sees only attendees who checked in to their events. Team users are read-only.",
+            "name": "Admin (Sub-admin)"
+        },
+        {
+            "description": "Role partner. Read-only: events assigned to them, with stats and feedback.",
+            "name": "Partner"
+        },
+        {
+            "description": "Role attendee, the app user. Browse events, check in, rate, and see own history, points and badges.",
+            "name": "Attendee"
+        },
+        {
+            "description": "Register as an attendee, log in, refresh the session, log out.",
+            "name": "Public - Auth"
+        },
+        {
+            "description": "Is the API up and ready.",
+            "name": "Public - Health"
+        },
+        {
+            "description": "Get the logged-in user and change own password.",
+            "name": "Any logged-in user - My account"
+        },
+        {
+            "description": "Staff accounts: create, edit, block, unblock, change role.",
+            "name": "Super Admin - Team"
+        },
+        {
+            "description": "All partner accounts.",
+            "name": "Super Admin - Partners"
+        },
+        {
+            "description": "All attendee accounts, with block and unblock.",
+            "name": "Super Admin - Attendees"
+        },
+        {
+            "description": "Places where events happen.",
+            "name": "Super Admin - Venues"
+        },
+        {
+            "description": "Artists used in event lineups.",
+            "name": "Super Admin - Artists"
+        },
+        {
+            "description": "All events: create, edit, lineup, publish, cancel, postpone, assign partner, stats, feedback.",
+            "name": "Super Admin - Events"
+        },
+        {
+            "description": "Who changed what, and when.",
+            "name": "Super Admin - Audit log"
+        },
+        {
+            "description": "View staff accounts (read-only).",
+            "name": "Admin (Sub-admin) - Team"
+        },
+        {
+            "description": "Only partners this admin created.",
+            "name": "Admin (Sub-admin) - Partners"
+        },
+        {
+            "description": "View attendees who checked in to this admin's events (read-only).",
+            "name": "Admin (Sub-admin) - Attendees"
+        },
+        {
+            "description": "Places where events happen.",
+            "name": "Admin (Sub-admin) - Venues"
+        },
+        {
+            "description": "Artists used in event lineups.",
+            "name": "Admin (Sub-admin) - Artists"
+        },
+        {
+            "description": "Only events this admin created: edit, lineup, publish, cancel, postpone, assign partner, stats, feedback.",
+            "name": "Admin (Sub-admin) - Events"
+        },
+        {
+            "description": "Who changed what, and when.",
+            "name": "Admin (Sub-admin) - Audit log"
+        },
+        {
+            "description": "Events assigned to this partner.",
+            "name": "Partner - My events"
+        },
+        {
+            "description": "Attendance, ratings and comments for an assigned event.",
+            "name": "Partner - Stats and feedback"
+        },
+        {
+            "description": "Browse published events, check in, leave a rating.",
+            "name": "Attendee - Events"
+        },
+        {
+            "description": "History, points, streaks and badges.",
+            "name": "Attendee - My progress"
+        }
+    ]
 }`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
@@ -3286,8 +5695,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/api/v1",
 	Schemes:          []string{"http", "https"},
-	Title:            "StreakIt Staff API",
-	Description:      "Staff (super admin / admin) API for StreakIt: auth, team, venues, artists, events and audit log.\nAuth uses HttpOnly cookies: call POST /auth/login first; the browser then sends `access_token` automatically.\nAll POST/PUT/PATCH requests must send `Content-Type: application/json`.",
+	Title:            "StreakIt API",
+	Description:      "StreakIt API for four roles: super admin, admin, partner and attendee.\nStaff manage the team, partners, venues, artists and events. Partners read stats and feedback for assigned events. Attendees check in, earn points, streaks and badges, and leave ratings.\nAuth uses HttpOnly cookies: call POST /auth/login (or /auth/register) first; the browser then sends `access_token` automatically.\nAll POST/PUT/PATCH requests must send `Content-Type: application/json`.\nEndpoints are grouped by the role that can call them, then by resource. An endpoint shared by several roles is listed under each of them.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

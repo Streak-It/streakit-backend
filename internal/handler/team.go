@@ -20,7 +20,7 @@ func NewTeamHandler(svc service.TeamService) *TeamHandler {
 // Create
 //
 //	@Summary	Create a team user (super admin)
-//	@Tags		team
+//	@Tags		Super Admin - Team
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -46,7 +46,7 @@ func (h *TeamHandler) Create(c *gin.Context) {
 // List
 //
 //	@Summary	List team users
-//	@Tags		team
+//	@Tags		Super Admin - Team,Admin (Sub-admin) - Team
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		query	query		dto.UserListQuery	false	"Filters"
@@ -69,7 +69,7 @@ func (h *TeamHandler) List(c *gin.Context) {
 // Get
 //
 //	@Summary	Get a team user
-//	@Tags		team
+//	@Tags		Super Admin - Team,Admin (Sub-admin) - Team
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		id	path		string	true	"User ID"	format(uuid)
@@ -92,7 +92,7 @@ func (h *TeamHandler) Get(c *gin.Context) {
 // Update
 //
 //	@Summary	Update name / email (super admin)
-//	@Tags		team
+//	@Tags		Super Admin - Team
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -124,7 +124,7 @@ func (h *TeamHandler) Update(c *gin.Context) {
 //
 //	@Summary		Block a user (super admin)
 //	@Description	Revokes all of the user's sessions. You cannot block yourself or the last active super admin.
-//	@Tags			team
+//	@Tags			Super Admin - Team
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -140,7 +140,7 @@ func (h *TeamHandler) Block(c *gin.Context) {
 // Unblock
 //
 //	@Summary	Unblock a user (super admin)
-//	@Tags		team
+//	@Tags		Super Admin - Team
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -156,7 +156,7 @@ func (h *TeamHandler) Unblock(c *gin.Context) {
 //
 //	@Summary		Change a user's role (super admin)
 //	@Description	Revokes all of the user's sessions. You cannot change your own role or demote the last active super admin.
-//	@Tags			team
+//	@Tags			Super Admin - Team
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth

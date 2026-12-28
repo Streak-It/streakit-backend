@@ -32,8 +32,26 @@ const (
 	FieldStatus = "status"
 	// FieldLastLoginAt holds the string denoting the last_login_at field in the database.
 	FieldLastLoginAt = "last_login_at"
+	// FieldCreatedBy holds the string denoting the created_by field in the database.
+	FieldCreatedBy = "created_by"
+	// FieldPoints holds the string denoting the points field in the database.
+	FieldPoints = "points"
+	// FieldCurrentStreak holds the string denoting the current_streak field in the database.
+	FieldCurrentStreak = "current_streak"
+	// FieldLongestStreak holds the string denoting the longest_streak field in the database.
+	FieldLongestStreak = "longest_streak"
+	// FieldLastCheckInAt holds the string denoting the last_check_in_at field in the database.
+	FieldLastCheckInAt = "last_check_in_at"
 	// EdgeRefreshTokens holds the string denoting the refresh_tokens edge name in mutations.
 	EdgeRefreshTokens = "refresh_tokens"
+	// EdgePartnerEvents holds the string denoting the partner_events edge name in mutations.
+	EdgePartnerEvents = "partner_events"
+	// EdgeCheckIns holds the string denoting the check_ins edge name in mutations.
+	EdgeCheckIns = "check_ins"
+	// EdgeFeedback holds the string denoting the feedback edge name in mutations.
+	EdgeFeedback = "feedback"
+	// EdgeBadges holds the string denoting the badges edge name in mutations.
+	EdgeBadges = "badges"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// RefreshTokensTable is the table that holds the refresh_tokens relation/edge.
@@ -43,6 +61,34 @@ const (
 	RefreshTokensInverseTable = "refresh_tokens"
 	// RefreshTokensColumn is the table column denoting the refresh_tokens relation/edge.
 	RefreshTokensColumn = "user_id"
+	// PartnerEventsTable is the table that holds the partner_events relation/edge.
+	PartnerEventsTable = "events"
+	// PartnerEventsInverseTable is the table name for the Event entity.
+	// It exists in this package in order to avoid circular dependency with the "event" package.
+	PartnerEventsInverseTable = "events"
+	// PartnerEventsColumn is the table column denoting the partner_events relation/edge.
+	PartnerEventsColumn = "partner_id"
+	// CheckInsTable is the table that holds the check_ins relation/edge.
+	CheckInsTable = "check_ins"
+	// CheckInsInverseTable is the table name for the CheckIn entity.
+	// It exists in this package in order to avoid circular dependency with the "checkin" package.
+	CheckInsInverseTable = "check_ins"
+	// CheckInsColumn is the table column denoting the check_ins relation/edge.
+	CheckInsColumn = "user_id"
+	// FeedbackTable is the table that holds the feedback relation/edge.
+	FeedbackTable = "feedback"
+	// FeedbackInverseTable is the table name for the Feedback entity.
+	// It exists in this package in order to avoid circular dependency with the "feedback" package.
+	FeedbackInverseTable = "feedback"
+	// FeedbackColumn is the table column denoting the feedback relation/edge.
+	FeedbackColumn = "user_id"
+	// BadgesTable is the table that holds the badges relation/edge.
+	BadgesTable = "user_badges"
+	// BadgesInverseTable is the table name for the UserBadge entity.
+	// It exists in this package in order to avoid circular dependency with the "userbadge" package.
+	BadgesInverseTable = "user_badges"
+	// BadgesColumn is the table column denoting the badges relation/edge.
+	BadgesColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -56,6 +102,11 @@ var Columns = []string{
 	FieldRole,
 	FieldStatus,
 	FieldLastLoginAt,
+	FieldCreatedBy,
+	FieldPoints,
+	FieldCurrentStreak,
+	FieldLongestStreak,
+	FieldLastCheckInAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -81,6 +132,18 @@ var (
 	EmailValidator func(string) error
 	// PasswordHashValidator is a validator for the "password_hash" field. It is called by the builders before save.
 	PasswordHashValidator func(string) error
+	// DefaultPoints holds the default value on creation for the "points" field.
+	DefaultPoints int
+	// PointsValidator is a validator for the "points" field. It is called by the builders before save.
+	PointsValidator func(int) error
+	// DefaultCurrentStreak holds the default value on creation for the "current_streak" field.
+	DefaultCurrentStreak int
+	// CurrentStreakValidator is a validator for the "current_streak" field. It is called by the builders before save.
+	CurrentStreakValidator func(int) error
+	// DefaultLongestStreak holds the default value on creation for the "longest_streak" field.
+	DefaultLongestStreak int
+	// LongestStreakValidator is a validator for the "longest_streak" field. It is called by the builders before save.
+	LongestStreakValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -95,6 +158,8 @@ const DefaultRole = RoleAdmin
 const (
 	RoleSuperAdmin Role = "super_admin"
 	RoleAdmin      Role = "admin"
+	RolePartner    Role = "partner"
+	RoleAttendee   Role = "attendee"
 )
 
 func (r Role) String() string {
@@ -104,7 +169,7 @@ func (r Role) String() string {
 // RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
 func RoleValidator(r Role) error {
 	switch r {
-	case RoleSuperAdmin, RoleAdmin:
+	case RoleSuperAdmin, RoleAdmin, RolePartner, RoleAttendee:
 		return nil
 	default:
 		return fmt.Errorf("user: invalid enum value for role field: %q", r)
@@ -185,6 +250,31 @@ func ByLastLoginAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastLoginAt, opts...).ToFunc()
 }
 
+// ByCreatedBy orders the results by the created_by field.
+func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByPoints orders the results by the points field.
+func ByPoints(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPoints, opts...).ToFunc()
+}
+
+// ByCurrentStreak orders the results by the current_streak field.
+func ByCurrentStreak(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCurrentStreak, opts...).ToFunc()
+}
+
+// ByLongestStreak orders the results by the longest_streak field.
+func ByLongestStreak(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLongestStreak, opts...).ToFunc()
+}
+
+// ByLastCheckInAt orders the results by the last_check_in_at field.
+func ByLastCheckInAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastCheckInAt, opts...).ToFunc()
+}
+
 // ByRefreshTokensCount orders the results by refresh_tokens count.
 func ByRefreshTokensCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -198,10 +288,94 @@ func ByRefreshTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newRefreshTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByPartnerEventsCount orders the results by partner_events count.
+func ByPartnerEventsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newPartnerEventsStep(), opts...)
+	}
+}
+
+// ByPartnerEvents orders the results by partner_events terms.
+func ByPartnerEvents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPartnerEventsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByCheckInsCount orders the results by check_ins count.
+func ByCheckInsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCheckInsStep(), opts...)
+	}
+}
+
+// ByCheckIns orders the results by check_ins terms.
+func ByCheckIns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCheckInsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByFeedbackCount orders the results by feedback count.
+func ByFeedbackCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newFeedbackStep(), opts...)
+	}
+}
+
+// ByFeedback orders the results by feedback terms.
+func ByFeedback(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newFeedbackStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByBadgesCount orders the results by badges count.
+func ByBadgesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newBadgesStep(), opts...)
+	}
+}
+
+// ByBadges orders the results by badges terms.
+func ByBadges(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newBadgesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRefreshTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RefreshTokensInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RefreshTokensTable, RefreshTokensColumn),
+	)
+}
+func newPartnerEventsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PartnerEventsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, PartnerEventsTable, PartnerEventsColumn),
+	)
+}
+func newCheckInsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CheckInsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CheckInsTable, CheckInsColumn),
+	)
+}
+func newFeedbackStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(FeedbackInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, FeedbackTable, FeedbackColumn),
+	)
+}
+func newBadgesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(BadgesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, BadgesTable, BadgesColumn),
 	)
 }

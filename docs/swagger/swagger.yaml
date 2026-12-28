@@ -43,6 +43,20 @@ definitions:
     x-enum-varnames:
     - ArtistActive
     - ArtistHidden
+  domain.BadgeCode:
+    enum:
+    - first_checkin
+    - streak_3
+    - streak_7
+    - events_10
+    - first_feedback
+    type: string
+    x-enum-varnames:
+    - BadgeFirstCheckin
+    - BadgeStreak3
+    - BadgeStreak7
+    - BadgeEvents10
+    - BadgeFirstFeedback
   domain.Billing:
     enum:
     - headliner
@@ -73,10 +87,14 @@ definitions:
     enum:
     - super_admin
     - admin
+    - partner
+    - attendee
     type: string
     x-enum-varnames:
     - RoleSuperAdmin
     - RoleAdmin
+    - RolePartner
+    - RoleAttendee
   domain.UserStatus:
     enum:
     - active
@@ -113,6 +131,43 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.AssignPartnerRequest:
+    properties:
+      partner_id:
+        format: uuid
+        type: string
+        x-nullable: true
+    type: object
+  dto.AttendeeResponse:
+    properties:
+      created_at:
+        type: string
+      current_streak:
+        example: 3
+        type: integer
+      email:
+        example: asha@example.com
+        type: string
+      id:
+        type: string
+      last_login_at:
+        type: string
+      longest_streak:
+        example: 5
+        type: integer
+      name:
+        example: Asha Rao
+        type: string
+      points:
+        example: 30
+        type: integer
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.UserStatus'
+        enum:
+        - active
+        - blocked
+    type: object
   dto.AuditEntryResponse:
     properties:
       action:
@@ -138,6 +193,27 @@ definitions:
       request_id:
         type: string
     type: object
+  dto.BadgeShareResponse:
+    properties:
+      code:
+        allOf:
+        - $ref: '#/definitions/domain.BadgeCode'
+        enum:
+        - first_checkin
+        - streak_3
+        - streak_7
+        - events_10
+        - first_feedback
+      description:
+        example: Checked in to your first event.
+        type: string
+      share_text:
+        example: 'I earned First night out on StreakIt: Checked in to your first event.'
+        type: string
+      title:
+        example: First night out
+        type: string
+    type: object
   dto.ChangePasswordRequest:
     properties:
       current_password:
@@ -161,6 +237,28 @@ definitions:
         type: string
     required:
     - role
+    type: object
+  dto.CheckInResponse:
+    properties:
+      checked_in_at:
+        type: string
+      current_streak:
+        example: 1
+        type: integer
+      event_id:
+        type: string
+      longest_streak:
+        example: 1
+        type: integer
+      new_badges:
+        example:
+        - first_checkin
+        items:
+          $ref: '#/definitions/domain.BadgeCode'
+        type: array
+      points:
+        example: 10
+        type: integer
     type: object
   dto.CreateArtistRequest:
     properties:
@@ -198,6 +296,26 @@ definitions:
         type: string
     required:
     - venue_id
+    type: object
+  dto.CreatePartnerRequest:
+    properties:
+      email:
+        example: partner@example.com
+        maxLength: 255
+        type: string
+      name:
+        example: Club Owner
+        maxLength: 100
+        type: string
+      password:
+        example: a-long-partner-password
+        maxLength: 256
+        minLength: 12
+        type: string
+    required:
+    - email
+    - name
+    - password
     type: object
   dto.CreateUserRequest:
     properties:
@@ -251,6 +369,26 @@ definitions:
     - city
     - name
     type: object
+  dto.EarnedBadgeResponse:
+    properties:
+      awarded_at:
+        type: string
+      code:
+        allOf:
+        - $ref: '#/definitions/domain.BadgeCode'
+        enum:
+        - first_checkin
+        - streak_3
+        - streak_7
+        - events_10
+        - first_feedback
+      description:
+        example: Checked in to your first event.
+        type: string
+      title:
+        example: First night out
+        type: string
+    type: object
   dto.EventDetailResponse:
     properties:
       created_at:
@@ -269,6 +407,8 @@ definitions:
         items:
           $ref: '#/definitions/dto.LineupEntryResponse'
         type: array
+      partner_id:
+        type: string
       publish_state:
         allOf:
         - $ref: '#/definitions/domain.PublishState'
@@ -312,6 +452,8 @@ definitions:
         type: string
       id:
         type: string
+      partner_id:
+        type: string
       publish_state:
         allOf:
         - $ref: '#/definitions/domain.PublishState'
@@ -340,6 +482,53 @@ definitions:
       version:
         example: 1
         type: integer
+    type: object
+  dto.EventStatsResponse:
+    properties:
+      attendance_count:
+        example: 120
+        type: integer
+      average_rating:
+        description: AverageRating is null when there is no feedback.
+        example: 4.35
+        type: number
+        x-nullable: true
+      feedback_count:
+        example: 45
+        type: integer
+    type: object
+  dto.FeedbackResponse:
+    properties:
+      attendee_name:
+        example: Asha Rao
+        type: string
+      comment:
+        type: string
+      created_at:
+        type: string
+      rating:
+        example: 5
+        type: integer
+    type: object
+  dto.HistoryItemResponse:
+    properties:
+      checked_in_at:
+        type: string
+      event_id:
+        type: string
+      scheduled_start_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.EventStatus'
+        enum:
+        - scheduled
+        - cancelled
+        - postponed
+      title:
+        type: string
+      venue_id:
+        type: string
     type: object
   dto.LineupEntryResponse:
     properties:
@@ -397,6 +586,49 @@ definitions:
     - email
     - password
     type: object
+  dto.OwnFeedbackResponse:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      event_id:
+        type: string
+      rating:
+        example: 5
+        type: integer
+    type: object
+  dto.PartnerResponse:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      email:
+        example: partner@example.com
+        type: string
+      id:
+        type: string
+      last_login_at:
+        type: string
+      name:
+        example: Club Owner
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/domain.Role'
+        enum:
+        - partner
+        example: partner
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.UserStatus'
+        enum:
+        - active
+        - blocked
+      updated_at:
+        type: string
+    type: object
   dto.PostponeEventRequest:
     properties:
       doors_open_at:
@@ -428,7 +660,118 @@ definitions:
         enum:
         - super_admin
         - admin
+        - partner
+        - attendee
         example: super_admin
+    type: object
+  dto.ProgressResponse:
+    properties:
+      badges:
+        items:
+          $ref: '#/definitions/dto.EarnedBadgeResponse'
+        type: array
+      current_streak:
+        example: 1
+        type: integer
+      longest_streak:
+        example: 1
+        type: integer
+      points:
+        example: 10
+        type: integer
+    type: object
+  dto.PublicEventDetailResponse:
+    properties:
+      description:
+        type: string
+      doors_open_at:
+        type: string
+      expected_end_at:
+        type: string
+      id:
+        type: string
+      lineup:
+        items:
+          $ref: '#/definitions/dto.PublicLineupEntryResponse'
+        type: array
+      scheduled_start_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.EventStatus'
+        enum:
+        - scheduled
+        - cancelled
+        - postponed
+      ticket_url:
+        type: string
+      title:
+        type: string
+      venue_id:
+        type: string
+    type: object
+  dto.PublicEventResponse:
+    properties:
+      description:
+        type: string
+      doors_open_at:
+        type: string
+      expected_end_at:
+        type: string
+      id:
+        type: string
+      scheduled_start_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.EventStatus'
+        enum:
+        - scheduled
+        - cancelled
+        - postponed
+      ticket_url:
+        type: string
+      title:
+        type: string
+      venue_id:
+        type: string
+    type: object
+  dto.PublicLineupEntryResponse:
+    properties:
+      artist_id:
+        type: string
+      artist_name:
+        type: string
+      artist_slug:
+        type: string
+      billing:
+        allOf:
+        - $ref: '#/definitions/domain.Billing'
+        enum:
+        - headliner
+        - support
+      sort_order:
+        type: integer
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        example: asha@example.com
+        maxLength: 255
+        type: string
+      name:
+        example: Asha Rao
+        maxLength: 100
+        type: string
+      password:
+        example: a-long-attendee-password
+        maxLength: 256
+        minLength: 12
+        type: string
+    required:
+    - email
+    - name
+    - password
     type: object
   dto.ReplaceLineupRequest:
     properties:
@@ -439,6 +782,20 @@ definitions:
         type: array
     required:
     - lineup
+    type: object
+  dto.SubmitFeedbackRequest:
+    properties:
+      comment:
+        example: Great sound, long queue.
+        maxLength: 1000
+        type: string
+      rating:
+        example: 5
+        maximum: 5
+        minimum: 1
+        type: integer
+    required:
+    - rating
     type: object
   dto.UpdateArtistRequest:
     properties:
@@ -619,6 +976,22 @@ definitions:
         example: 0
         type: integer
     type: object
+  response.Page-dto_AttendeeResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.AttendeeResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
   response.Page-dto_AuditEntryResponse:
     properties:
       items:
@@ -640,6 +1013,70 @@ definitions:
       items:
         items:
           $ref: '#/definitions/dto.EventResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
+  response.Page-dto_FeedbackResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.FeedbackResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
+  response.Page-dto_HistoryItemResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.HistoryItemResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
+  response.Page-dto_PartnerResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.PartnerResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
+  response.Page-dto_PublicEventResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.PublicEventResponse'
         type: array
       page:
         example: 1
@@ -696,10 +1133,12 @@ definitions:
 info:
   contact: {}
   description: |-
-    Staff (super admin / admin) API for StreakIt: auth, team, venues, artists, events and audit log.
-    Auth uses HttpOnly cookies: call POST /auth/login first; the browser then sends `access_token` automatically.
+    StreakIt API for four roles: super admin, admin, partner and attendee.
+    Staff manage the team, partners, venues, artists and events. Partners read stats and feedback for assigned events. Attendees check in, earn points, streaks and badges, and leave ratings.
+    Auth uses HttpOnly cookies: call POST /auth/login (or /auth/register) first; the browser then sends `access_token` automatically.
     All POST/PUT/PATCH requests must send `Content-Type: application/json`.
-  title: StreakIt Staff API
+    Endpoints are grouped by the role that can call them, then by resource. An endpoint shared by several roles is listed under each of them.
+  title: StreakIt API
   version: "1.0"
 paths:
   /artists:
@@ -747,7 +1186,8 @@ paths:
       - CookieAuth: []
       summary: List artists
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
     post:
       consumes:
       - application/json
@@ -779,7 +1219,8 @@ paths:
       - CookieAuth: []
       summary: Create an artist
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
   /artists/{id}:
     get:
       parameters:
@@ -809,7 +1250,8 @@ paths:
       - CookieAuth: []
       summary: Get an artist
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
     patch:
       consumes:
       - application/json
@@ -851,7 +1293,8 @@ paths:
       - CookieAuth: []
       summary: Rename an artist
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
   /artists/{id}/hide:
     post:
       consumes:
@@ -883,7 +1326,8 @@ paths:
       - CookieAuth: []
       summary: Hide an artist
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
   /artists/{id}/unhide:
     post:
       consumes:
@@ -915,7 +1359,430 @@ paths:
       - CookieAuth: []
       summary: Unhide an artist
       tags:
-      - artists
+      - Super Admin - Artists
+      - Admin (Sub-admin) - Artists
+  /attendee/badges/{code}/share:
+    get:
+      parameters:
+      - description: Badge code
+        enum:
+        - first_checkin
+        - streak_3
+        - streak_7
+        - events_10
+        - first_feedback
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.BadgeShareResponse'
+              type: object
+        "404":
+          description: badge not earned
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: unknown badge code
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Share text for a badge I earned
+      tags:
+      - Attendee - My progress
+  /attendee/events:
+    get:
+      description: Drafts are never returned. Cancelled events stay visible with status
+        `cancelled`.
+      parameters:
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      - format: uuid
+        in: query
+        name: venue_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_PublicEventResponse'
+              type: object
+        "403":
+          description: not an attendee
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: List published events
+      tags:
+      - Attendee - Events
+  /attendee/events/{id}:
+    get:
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PublicEventDetailResponse'
+              type: object
+        "404":
+          description: missing or not published
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Get a published event with its lineup
+      tags:
+      - Attendee - Events
+  /attendee/events/{id}/check-in:
+    post:
+      consumes:
+      - application/json
+      description: Awards 10 points and updates streak and badges. Open from doors
+        (or 2h before start) until the expected end (or 8h after start).
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.CheckInResponse'
+              type: object
+        "404":
+          description: missing or not published
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: already checked in, cancelled, or outside the check-in window
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Check in to an event
+      tags:
+      - Attendee - Events
+  /attendee/events/{id}/feedback:
+    post:
+      consumes:
+      - application/json
+      description: Requires a prior check-in. One rating per event.
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Rating
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SubmitFeedbackRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.OwnFeedbackResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: not checked in, or already rated
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Rate an event
+      tags:
+      - Attendee - Events
+  /attendee/history:
+    get:
+      description: Newest check-in first.
+      parameters:
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_HistoryItemResponse'
+              type: object
+      security:
+      - CookieAuth: []
+      summary: My attendance history
+      tags:
+      - Attendee - My progress
+  /attendee/me/progress:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ProgressResponse'
+              type: object
+      security:
+      - CookieAuth: []
+      summary: My points, streaks and badges
+      tags:
+      - Attendee - My progress
+  /attendees:
+    get:
+      description: Super admins see every attendee; admins only attendees who checked
+        in to at least one of their events.
+      parameters:
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: Q matches name or email.
+        in: query
+        maxLength: 100
+        name: q
+        type: string
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      - enum:
+        - active
+        - blocked
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_AttendeeResponse'
+              type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: List attendees
+      tags:
+      - Super Admin - Attendees
+      - Admin (Sub-admin) - Attendees
+  /attendees/{id}:
+    get:
+      parameters:
+      - description: Attendee ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AttendeeResponse'
+              type: object
+        "404":
+          description: missing or out of scope
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Get an attendee
+      tags:
+      - Super Admin - Attendees
+      - Admin (Sub-admin) - Attendees
+  /attendees/{id}/block:
+    post:
+      consumes:
+      - application/json
+      description: Revokes all of the attendee's sessions.
+      parameters:
+      - description: Attendee ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AttendeeResponse'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: already blocked
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Block an attendee (super admin)
+      tags:
+      - Super Admin - Attendees
+  /attendees/{id}/unblock:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Attendee ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AttendeeResponse'
+              type: object
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: not blocked
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Unblock an attendee (super admin)
+      tags:
+      - Super Admin - Attendees
   /audit:
     get:
       description: Newest first by default (`sort=-created_at`); use `sort=created_at`
@@ -934,6 +1801,9 @@ paths:
         - venue
         - artist
         - event
+        - check_in
+        - feedback
+        - badge
         in: query
         name: entity_type
         type: string
@@ -981,7 +1851,8 @@ paths:
       - CookieAuth: []
       summary: Read the audit log
       tags:
-      - audit
+      - Super Admin - Audit log
+      - Admin (Sub-admin) - Audit log
   /auth/login:
     post:
       consumes:
@@ -1025,7 +1896,7 @@ paths:
             $ref: '#/definitions/response.Failure'
       summary: Log in with email and password
       tags:
-      - auth
+      - Public - Auth
   /auth/logout:
     post:
       consumes:
@@ -1041,7 +1912,7 @@ paths:
             $ref: '#/definitions/response.Success'
       summary: Log out
       tags:
-      - auth
+      - Public - Auth
   /auth/me:
     get:
       produces:
@@ -1064,7 +1935,7 @@ paths:
       - CookieAuth: []
       summary: Current user
       tags:
-      - auth
+      - Any logged-in user - My account
   /auth/password:
     post:
       consumes:
@@ -1097,7 +1968,7 @@ paths:
       - CookieAuth: []
       summary: Change own password
       tags:
-      - auth
+      - Any logged-in user - My account
   /auth/refresh:
     post:
       consumes:
@@ -1122,11 +1993,55 @@ paths:
             $ref: '#/definitions/response.Failure'
       summary: Rotate the session
       tags:
-      - auth
+      - Public - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Public. Always creates an `attendee` account and logs it in by
+        setting the same HttpOnly cookies as login. Shares the login rate limits.
+      parameters:
+      - description: New account
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          headers:
+            Set-Cookie:
+              description: access_token and refresh_token (HttpOnly)
+              type: string
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.ProfileResponse'
+              type: object
+        "409":
+          description: email already in use
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: validation_error
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "429":
+          description: rate_limited
+          schema:
+            $ref: '#/definitions/response.Failure'
+      summary: Register as an attendee
+      tags:
+      - Public - Auth
   /events:
     get:
-      description: Sort by created_at (default desc), updated_at, scheduled_start_at
-        or title.
+      description: Super admins see every event; admins only events they created.
+        Sort by created_at (default desc), updated_at, scheduled_start_at or title.
       parameters:
       - example: 1
         in: query
@@ -1177,7 +2092,8 @@ paths:
       - CookieAuth: []
       summary: List events
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
     post:
       consumes:
       - application/json
@@ -1210,7 +2126,8 @@ paths:
       - CookieAuth: []
       summary: Create a draft event
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}:
     get:
       parameters:
@@ -1240,7 +2157,8 @@ paths:
       - CookieAuth: []
       summary: Get an event with its lineup
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
     patch:
       consumes:
       - application/json
@@ -1287,7 +2205,8 @@ paths:
       - CookieAuth: []
       summary: Update event fields
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/cancel:
     post:
       consumes:
@@ -1319,7 +2238,57 @@ paths:
       - CookieAuth: []
       summary: Cancel a published event
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
+  /events/{id}/feedback:
+    get:
+      description: Never includes attendee email or ID. Sort by created_at (default
+        desc) or rating.
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_FeedbackResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: List event feedback
+      tags:
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/lineup:
     put:
       consumes:
@@ -1363,7 +2332,53 @@ paths:
       - CookieAuth: []
       summary: Replace the lineup
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
+  /events/{id}/partner:
+    put:
+      consumes:
+      - application/json
+      description: '`partner_id` must be an active partner in your scope (admins:
+        partners they created). Send null to clear.'
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Partner
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AssignPartnerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EventDetailResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: partner missing, out of scope or blocked
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Assign or clear the event's partner
+      tags:
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/postpone:
     post:
       consumes:
@@ -1406,7 +2421,8 @@ paths:
       - CookieAuth: []
       summary: Postpone a published event to new times
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/publish:
     post:
       consumes:
@@ -1444,7 +2460,8 @@ paths:
       - CookieAuth: []
       summary: Publish a draft event
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/restore:
     post:
       consumes:
@@ -1476,7 +2493,40 @@ paths:
       - CookieAuth: []
       summary: Restore a cancelled event
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
+  /events/{id}/stats:
+    get:
+      description: '`average_rating` is null when there is no feedback.'
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EventStatsResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Attendance and rating stats
+      tags:
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /events/{id}/unpublish:
     post:
       consumes:
@@ -1508,7 +2558,8 @@ paths:
       - CookieAuth: []
       summary: Unpublish a scheduled event (back to draft)
       tags:
-      - events
+      - Super Admin - Events
+      - Admin (Sub-admin) - Events
   /health:
     get:
       produces:
@@ -1525,7 +2576,410 @@ paths:
               type: object
       summary: Liveness probe
       tags:
-      - health
+      - Public - Health
+  /partner/events:
+    get:
+      parameters:
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - enum:
+        - draft
+        - published
+        in: query
+        name: publish_state
+        type: string
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      - enum:
+        - scheduled
+        - cancelled
+        - postponed
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_EventResponse'
+              type: object
+        "403":
+          description: not a partner
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: List my assigned events
+      tags:
+      - Partner - My events
+  /partner/events/{id}:
+    get:
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EventDetailResponse'
+              type: object
+        "404":
+          description: not assigned to you
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Get one of my assigned events
+      tags:
+      - Partner - My events
+  /partner/events/{id}/feedback:
+    get:
+      description: 'Attendee name, rating and comment only: no email, no attendee
+        ID.'
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_FeedbackResponse'
+              type: object
+        "404":
+          description: not assigned to you
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Feedback for my event
+      tags:
+      - Partner - Stats and feedback
+  /partner/events/{id}/stats:
+    get:
+      parameters:
+      - description: Event ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.EventStatsResponse'
+              type: object
+        "404":
+          description: not assigned to you
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Attendance and rating stats for my event
+      tags:
+      - Partner - Stats and feedback
+  /partners:
+    get:
+      description: Super admins see every partner; admins only partners they created.
+        `q` matches name or email.
+      parameters:
+      - example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - example: 20
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: Q matches name or email.
+        in: query
+        maxLength: 100
+        name: q
+        type: string
+      - example: -created_at
+        in: query
+        maxLength: 64
+        name: sort
+        type: string
+      - enum:
+        - active
+        - blocked
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/response.Page-dto_PartnerResponse'
+              type: object
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: List partners
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: New partner
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreatePartnerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerResponse'
+              type: object
+        "409":
+          description: email already in use
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Create a partner account
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
+  /partners/{id}:
+    get:
+      parameters:
+      - description: Partner ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerResponse'
+              type: object
+        "404":
+          description: missing or created by another admin
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Get a partner
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Partner ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: email already in use
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Update a partner's name / email
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
+  /partners/{id}/block:
+    post:
+      consumes:
+      - application/json
+      description: Revokes all of the partner's sessions.
+      parameters:
+      - description: Partner ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: already blocked
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Block a partner
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
+  /partners/{id}/unblock:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Partner ID
+        format: uuid
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.Success'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.PartnerResponse'
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.Failure'
+        "409":
+          description: not blocked
+          schema:
+            $ref: '#/definitions/response.Failure'
+      security:
+      - CookieAuth: []
+      summary: Unblock a partner
+      tags:
+      - Super Admin - Partners
+      - Admin (Sub-admin) - Partners
   /ready:
     get:
       produces:
@@ -1551,7 +3005,7 @@ paths:
               type: object
       summary: Readiness probe
       tags:
-      - health
+      - Public - Health
   /team/users:
     get:
       parameters:
@@ -1607,7 +3061,8 @@ paths:
       - CookieAuth: []
       summary: List team users
       tags:
-      - team
+      - Super Admin - Team
+      - Admin (Sub-admin) - Team
     post:
       consumes:
       - application/json
@@ -1646,7 +3101,7 @@ paths:
       - CookieAuth: []
       summary: Create a team user (super admin)
       tags:
-      - team
+      - Super Admin - Team
   /team/users/{id}:
     get:
       parameters:
@@ -1676,7 +3131,8 @@ paths:
       - CookieAuth: []
       summary: Get a team user
       tags:
-      - team
+      - Super Admin - Team
+      - Admin (Sub-admin) - Team
     patch:
       consumes:
       - application/json
@@ -1721,7 +3177,7 @@ paths:
       - CookieAuth: []
       summary: Update name / email (super admin)
       tags:
-      - team
+      - Super Admin - Team
   /team/users/{id}/block:
     post:
       consumes:
@@ -1759,7 +3215,7 @@ paths:
       - CookieAuth: []
       summary: Block a user (super admin)
       tags:
-      - team
+      - Super Admin - Team
   /team/users/{id}/role:
     post:
       consumes:
@@ -1803,7 +3259,7 @@ paths:
       - CookieAuth: []
       summary: Change a user's role (super admin)
       tags:
-      - team
+      - Super Admin - Team
   /team/users/{id}/unblock:
     post:
       consumes:
@@ -1835,7 +3291,7 @@ paths:
       - CookieAuth: []
       summary: Unblock a user (super admin)
       tags:
-      - team
+      - Super Admin - Team
   /venues:
     get:
       description: Sort by name (default), city, created_at or updated_at; prefix
@@ -1887,7 +3343,8 @@ paths:
       - CookieAuth: []
       summary: List venues
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
     post:
       consumes:
       - application/json
@@ -1918,7 +3375,8 @@ paths:
       - CookieAuth: []
       summary: Create a venue
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
   /venues/{id}:
     get:
       parameters:
@@ -1948,7 +3406,8 @@ paths:
       - CookieAuth: []
       summary: Get a venue
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
     patch:
       consumes:
       - application/json
@@ -1994,7 +3453,8 @@ paths:
       - CookieAuth: []
       summary: Update a venue
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
   /venues/{id}/restore:
     post:
       consumes:
@@ -2026,7 +3486,8 @@ paths:
       - CookieAuth: []
       summary: Restore a retired venue
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
   /venues/{id}/retire:
     post:
       consumes:
@@ -2058,7 +3519,8 @@ paths:
       - CookieAuth: []
       summary: Retire a venue
       tags:
-      - venues
+      - Super Admin - Venues
+      - Admin (Sub-admin) - Venues
 schemes:
 - http
 - https
@@ -2069,3 +3531,66 @@ securityDefinitions:
     name: access_token
     type: apiKey
 swagger: "2.0"
+tags:
+- description: 'No login needed: register, log in, refresh, log out and health checks.
+    Start here with POST /auth/login.'
+  name: Public
+- description: 'Works for all four roles once logged in: own profile and password.'
+  name: Any logged-in user
+- description: Role super_admin, the main admin. Sees and manages everything. Only
+    this role can create, edit, block or change the role of team users, and block
+    or unblock attendees.
+  name: Super Admin
+- description: Role admin, the sub-admin. Manages venues and artists, but only the
+    partners and events they created, and sees only attendees who checked in to their
+    events. Team users are read-only.
+  name: Admin (Sub-admin)
+- description: 'Role partner. Read-only: events assigned to them, with stats and feedback.'
+  name: Partner
+- description: Role attendee, the app user. Browse events, check in, rate, and see
+    own history, points and badges.
+  name: Attendee
+- description: Register as an attendee, log in, refresh the session, log out.
+  name: Public - Auth
+- description: Is the API up and ready.
+  name: Public - Health
+- description: Get the logged-in user and change own password.
+  name: Any logged-in user - My account
+- description: 'Staff accounts: create, edit, block, unblock, change role.'
+  name: Super Admin - Team
+- description: All partner accounts.
+  name: Super Admin - Partners
+- description: All attendee accounts, with block and unblock.
+  name: Super Admin - Attendees
+- description: Places where events happen.
+  name: Super Admin - Venues
+- description: Artists used in event lineups.
+  name: Super Admin - Artists
+- description: 'All events: create, edit, lineup, publish, cancel, postpone, assign
+    partner, stats, feedback.'
+  name: Super Admin - Events
+- description: Who changed what, and when.
+  name: Super Admin - Audit log
+- description: View staff accounts (read-only).
+  name: Admin (Sub-admin) - Team
+- description: Only partners this admin created.
+  name: Admin (Sub-admin) - Partners
+- description: View attendees who checked in to this admin's events (read-only).
+  name: Admin (Sub-admin) - Attendees
+- description: Places where events happen.
+  name: Admin (Sub-admin) - Venues
+- description: Artists used in event lineups.
+  name: Admin (Sub-admin) - Artists
+- description: 'Only events this admin created: edit, lineup, publish, cancel, postpone,
+    assign partner, stats, feedback.'
+  name: Admin (Sub-admin) - Events
+- description: Who changed what, and when.
+  name: Admin (Sub-admin) - Audit log
+- description: Events assigned to this partner.
+  name: Partner - My events
+- description: Attendance, ratings and comments for an assigned event.
+  name: Partner - Stats and feedback
+- description: Browse published events, check in, leave a rating.
+  name: Attendee - Events
+- description: History, points, streaks and badges.
+  name: Attendee - My progress

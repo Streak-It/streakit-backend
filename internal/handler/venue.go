@@ -19,7 +19,7 @@ func NewVenueHandler(svc service.VenueService) *VenueHandler {
 // Create
 //
 //	@Summary	Create a venue
-//	@Tags		venues
+//	@Tags		Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -44,7 +44,7 @@ func (h *VenueHandler) Create(c *gin.Context) {
 //
 //	@Summary		List venues
 //	@Description	Sort by name (default), city, created_at or updated_at; prefix with - for descending.
-//	@Tags			venues
+//	@Tags			Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Produce		json
 //	@Security		CookieAuth
 //	@Param			query	query		dto.VenueListQuery	false	"Filters"
@@ -66,7 +66,7 @@ func (h *VenueHandler) List(c *gin.Context) {
 // Get
 //
 //	@Summary	Get a venue
-//	@Tags		venues
+//	@Tags		Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		id	path		string	true	"Venue ID"	format(uuid)
@@ -90,7 +90,7 @@ func (h *VenueHandler) Get(c *gin.Context) {
 //
 //	@Summary		Update a venue
 //	@Description	Requires the current `version`; a stale version returns 409 conflict.
-//	@Tags			venues
+//	@Tags			Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -121,7 +121,7 @@ func (h *VenueHandler) Update(c *gin.Context) {
 // Retire
 //
 //	@Summary	Retire a venue
-//	@Tags		venues
+//	@Tags		Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -136,7 +136,7 @@ func (h *VenueHandler) Retire(c *gin.Context) {
 // Restore
 //
 //	@Summary	Restore a retired venue
-//	@Tags		venues
+//	@Tags		Super Admin - Venues,Admin (Sub-admin) - Venues
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth

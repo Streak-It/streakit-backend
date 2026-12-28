@@ -20,7 +20,7 @@ func NewArtistHandler(svc service.ArtistService) *ArtistHandler {
 //
 //	@Summary		Create an artist
 //	@Description	The slug is generated from the name; collisions get -2, -3, …
-//	@Tags			artists
+//	@Tags			Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -44,7 +44,7 @@ func (h *ArtistHandler) Create(c *gin.Context) {
 // List
 //
 //	@Summary	List artists
-//	@Tags		artists
+//	@Tags		Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		query	query		dto.ArtistListQuery	false	"Filters"
@@ -66,7 +66,7 @@ func (h *ArtistHandler) List(c *gin.Context) {
 // Get
 //
 //	@Summary	Get an artist
-//	@Tags		artists
+//	@Tags		Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		id	path		string	true	"Artist ID"	format(uuid)
@@ -90,7 +90,7 @@ func (h *ArtistHandler) Get(c *gin.Context) {
 //
 //	@Summary		Rename an artist
 //	@Description	Renaming regenerates the slug.
-//	@Tags			artists
+//	@Tags			Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Accept			json
 //	@Produce		json
 //	@Security		CookieAuth
@@ -120,7 +120,7 @@ func (h *ArtistHandler) Update(c *gin.Context) {
 // Hide
 //
 //	@Summary	Hide an artist
-//	@Tags		artists
+//	@Tags		Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth
@@ -135,7 +135,7 @@ func (h *ArtistHandler) Hide(c *gin.Context) {
 // Unhide
 //
 //	@Summary	Unhide an artist
-//	@Tags		artists
+//	@Tags		Super Admin - Artists,Admin (Sub-admin) - Artists
 //	@Accept		json
 //	@Produce	json
 //	@Security	CookieAuth

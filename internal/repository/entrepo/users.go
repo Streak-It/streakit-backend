@@ -2,9 +2,12 @@ package entrepo
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/niteshs1/streakit-api/ent"
+	"github.com/niteshs1/streakit-api/ent/checkin"
+	"github.com/niteshs1/streakit-api/ent/event"
 	"github.com/niteshs1/streakit-api/ent/user"
 	"github.com/niteshs1/streakit-api/internal/domain"
 	"github.com/niteshs1/streakit-api/internal/repository"
@@ -21,15 +24,20 @@ var _ repository.UserRepository = (*UserRepo)(nil)
 
 func toUser(u *ent.User) *domain.User {
 	return &domain.User{
-		ID:           u.ID,
-		Name:         u.Name,
-		Email:        u.Email,
-		PasswordHash: u.PasswordHash,
-		Role:         domain.Role(u.Role),
-		Status:       domain.UserStatus(u.Status),
-		LastLoginAt:  u.LastLoginAt,
-		CreatedAt:    u.CreatedAt,
-		UpdatedAt:    u.UpdatedAt,
+		ID:            u.ID,
+		Name:          u.Name,
+		Email:         u.Email,
+		PasswordHash:  u.PasswordHash,
+		Role:          domain.Role(u.Role),
+		Status:        domain.UserStatus(u.Status),
+		LastLoginAt:   u.LastLoginAt,
+		CreatedBy:     u.CreatedBy,
+		Points:        u.Points,
+		CurrentStreak: u.CurrentStreak,
+		LongestStreak: u.LongestStreak,
+		LastCheckInAt: u.LastCheckInAt,
+		CreatedAt:     u.CreatedAt,
+		UpdatedAt:     u.UpdatedAt,
 	}
 }
 
@@ -40,6 +48,7 @@ func (r *UserRepo) Create(ctx context.Context, u *domain.User) (*domain.User, er
 		SetPasswordHash(u.PasswordHash).
 		SetRole(user.Role(u.Role)).
 		SetStatus(user.Status(u.Status)).
+		SetNillableCreatedBy(u.CreatedBy).
 		Save(ctx)
 	if err != nil {
 		return nil, mapErr(err, userEntity, emailConflict)
@@ -78,6 +87,19 @@ func (r *UserRepo) List(ctx context.Context, f repository.UserFilter) (domain.Pa
 	}
 	if f.Status != nil {
 		q = q.Where(user.StatusEQ(user.Status(*f.Status)))
+	}
+	if len(f.Roles) > 0 {
+		roles := make([]user.Role, len(f.Roles))
+		for i, role := range f.Roles {
+			roles[i] = user.Role(role)
+		}
+		q = q.Where(user.RoleIn(roles...))
+	}
+	if f.CreatedBy != nil {
+		q = q.Where(user.CreatedBy(*f.CreatedBy))
+	}
+	if f.AttendedEventsBy != nil {
+		q = q.Where(user.HasCheckInsWith(checkin.HasEventWith(event.CreatedBy(*f.AttendedEventsBy))))
 	}
 	if f.Query != "" {
 		q = q.Where(user.Or(user.NameContainsFold(f.Query), user.EmailContainsFold(f.Query)))
@@ -125,6 +147,19 @@ func (r *UserRepo) Update(ctx context.Context, id uuid.UUID, u repository.UserUp
 	row, err := m.Save(ctx)
 	if err != nil {
 		return nil, mapErr(err, userEntity, emailConflict)
+	}
+	return toUser(row), nil
+}
+
+func (r *UserRepo) UpdateEngagement(ctx context.Context, id uuid.UUID, points, currentStreak, longestStreak int, lastCheckInAt time.Time) (*domain.User, error) {
+	row, err := r.db(ctx).User.UpdateOneID(id).
+		SetPoints(points).
+		SetCurrentStreak(currentStreak).
+		SetLongestStreak(longestStreak).
+		SetLastCheckInAt(lastCheckInAt.UTC()).
+		Save(ctx)
+	if err != nil {
+		return nil, mapErr(err, userEntity, "")
 	}
 	return toUser(row), nil
 }

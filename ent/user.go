@@ -34,6 +34,16 @@ type User struct {
 	Status user.Status `json:"status,omitempty"`
 	// LastLoginAt holds the value of the "last_login_at" field.
 	LastLoginAt *time.Time `json:"last_login_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// Points holds the value of the "points" field.
+	Points int `json:"points,omitempty"`
+	// CurrentStreak holds the value of the "current_streak" field.
+	CurrentStreak int `json:"current_streak,omitempty"`
+	// LongestStreak holds the value of the "longest_streak" field.
+	LongestStreak int `json:"longest_streak,omitempty"`
+	// LastCheckInAt holds the value of the "last_check_in_at" field.
+	LastCheckInAt *time.Time `json:"last_check_in_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -44,9 +54,17 @@ type User struct {
 type UserEdges struct {
 	// RefreshTokens holds the value of the refresh_tokens edge.
 	RefreshTokens []*RefreshToken `json:"refresh_tokens,omitempty"`
+	// PartnerEvents holds the value of the partner_events edge.
+	PartnerEvents []*Event `json:"partner_events,omitempty"`
+	// CheckIns holds the value of the check_ins edge.
+	CheckIns []*CheckIn `json:"check_ins,omitempty"`
+	// Feedback holds the value of the feedback edge.
+	Feedback []*Feedback `json:"feedback,omitempty"`
+	// Badges holds the value of the badges edge.
+	Badges []*UserBadge `json:"badges,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [5]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -58,14 +76,54 @@ func (e UserEdges) RefreshTokensOrErr() ([]*RefreshToken, error) {
 	return nil, &NotLoadedError{edge: "refresh_tokens"}
 }
 
+// PartnerEventsOrErr returns the PartnerEvents value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) PartnerEventsOrErr() ([]*Event, error) {
+	if e.loadedTypes[1] {
+		return e.PartnerEvents, nil
+	}
+	return nil, &NotLoadedError{edge: "partner_events"}
+}
+
+// CheckInsOrErr returns the CheckIns value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CheckInsOrErr() ([]*CheckIn, error) {
+	if e.loadedTypes[2] {
+		return e.CheckIns, nil
+	}
+	return nil, &NotLoadedError{edge: "check_ins"}
+}
+
+// FeedbackOrErr returns the Feedback value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) FeedbackOrErr() ([]*Feedback, error) {
+	if e.loadedTypes[3] {
+		return e.Feedback, nil
+	}
+	return nil, &NotLoadedError{edge: "feedback"}
+}
+
+// BadgesOrErr returns the Badges value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) BadgesOrErr() ([]*UserBadge, error) {
+	if e.loadedTypes[4] {
+		return e.Badges, nil
+	}
+	return nil, &NotLoadedError{edge: "badges"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case user.FieldCreatedBy:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case user.FieldPoints, user.FieldCurrentStreak, user.FieldLongestStreak:
+			values[i] = new(sql.NullInt64)
 		case user.FieldName, user.FieldEmail, user.FieldPasswordHash, user.FieldRole, user.FieldStatus:
 			values[i] = new(sql.NullString)
-		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldLastLoginAt:
+		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldLastLoginAt, user.FieldLastCheckInAt:
 			values[i] = new(sql.NullTime)
 		case user.FieldID:
 			values[i] = new(uuid.UUID)
@@ -139,6 +197,38 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				_m.LastLoginAt = new(time.Time)
 				*_m.LastLoginAt = value.Time
 			}
+		case user.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case user.FieldPoints:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field points", values[i])
+			} else if value.Valid {
+				_m.Points = int(value.Int64)
+			}
+		case user.FieldCurrentStreak:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field current_streak", values[i])
+			} else if value.Valid {
+				_m.CurrentStreak = int(value.Int64)
+			}
+		case user.FieldLongestStreak:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field longest_streak", values[i])
+			} else if value.Valid {
+				_m.LongestStreak = int(value.Int64)
+			}
+		case user.FieldLastCheckInAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_check_in_at", values[i])
+			} else if value.Valid {
+				_m.LastCheckInAt = new(time.Time)
+				*_m.LastCheckInAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -155,6 +245,26 @@ func (_m *User) Value(name string) (ent.Value, error) {
 // QueryRefreshTokens queries the "refresh_tokens" edge of the User entity.
 func (_m *User) QueryRefreshTokens() *RefreshTokenQuery {
 	return NewUserClient(_m.config).QueryRefreshTokens(_m)
+}
+
+// QueryPartnerEvents queries the "partner_events" edge of the User entity.
+func (_m *User) QueryPartnerEvents() *EventQuery {
+	return NewUserClient(_m.config).QueryPartnerEvents(_m)
+}
+
+// QueryCheckIns queries the "check_ins" edge of the User entity.
+func (_m *User) QueryCheckIns() *CheckInQuery {
+	return NewUserClient(_m.config).QueryCheckIns(_m)
+}
+
+// QueryFeedback queries the "feedback" edge of the User entity.
+func (_m *User) QueryFeedback() *FeedbackQuery {
+	return NewUserClient(_m.config).QueryFeedback(_m)
+}
+
+// QueryBadges queries the "badges" edge of the User entity.
+func (_m *User) QueryBadges() *UserBadgeQuery {
+	return NewUserClient(_m.config).QueryBadges(_m)
 }
 
 // Update returns a builder for updating this User.
@@ -202,6 +312,25 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	if v := _m.LastLoginAt; v != nil {
 		builder.WriteString("last_login_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("points=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Points))
+	builder.WriteString(", ")
+	builder.WriteString("current_streak=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CurrentStreak))
+	builder.WriteString(", ")
+	builder.WriteString("longest_streak=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LongestStreak))
+	builder.WriteString(", ")
+	if v := _m.LastCheckInAt; v != nil {
+		builder.WriteString("last_check_in_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')

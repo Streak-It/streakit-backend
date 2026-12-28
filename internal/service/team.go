@@ -23,6 +23,7 @@ type UpdateUserInput struct {
 }
 
 // TeamService manages staff accounts. All writes require super_admin.
+// Partner and attendee accounts are invisible here.
 type TeamService interface {
 	Create(ctx context.Context, actor domain.Actor, in CreateUserInput) (*domain.User, error)
 	List(ctx context.Context, f repository.UserFilter) (domain.PageResult[domain.User], error)
@@ -59,23 +60,12 @@ func (s *teamService) Create(ctx context.Context, actor domain.Actor, in CreateU
 		return nil, err
 	}
 
-	var errs fieldErrors
-	name, fe := requiredText("name", in.Name)
-	errs.add(fe)
-	email := normalizeEmail(in.Email)
-	if email == "" {
-		errs.addf("email", "required")
-	} else if validateEmail(email) != nil {
-		errs.addf("email", "must be a valid email address")
-	}
-	if err := auth.ValidatePassword(in.Password); err != nil {
-		errs.addf("password", "%s", err.Error())
-	}
+	name, email, errs := validateNewAccount(in.Name, in.Email, in.Password)
 	role := in.Role
 	if role == "" {
 		role = domain.RoleAdmin
 	}
-	if !role.Valid() {
+	if !role.IsStaff() {
 		errs.addf("role", "must be one of: super_admin, admin")
 	}
 	if err := errs.err(); err != nil {
@@ -110,12 +100,13 @@ func (s *teamService) List(ctx context.Context, f repository.UserFilter) (domain
 		return domain.PageResult[domain.User]{}, err
 	}
 	f.PageRequest = page
+	f.Roles = []domain.Role{domain.RoleSuperAdmin, domain.RoleAdmin}
 	res, err := s.Users.List(ctx, f)
 	return toPage(res), err
 }
 
 func (s *teamService) Get(ctx context.Context, id uuid.UUID) (*domain.User, error) {
-	return s.Users.GetByID(ctx, id)
+	return staffOnly(s.Users.GetByID(ctx, id))
 }
 
 func (s *teamService) Update(ctx context.Context, actor domain.Actor, id uuid.UUID, in UpdateUserInput) (*domain.User, error) {
@@ -123,33 +114,18 @@ func (s *teamService) Update(ctx context.Context, actor domain.Actor, id uuid.UU
 		return nil, err
 	}
 
-	var (
-		errs fieldErrors
-		upd  repository.UserUpdate
-	)
-	if in.Name != nil {
-		name, fe := requiredText("name", *in.Name)
-		errs.add(fe)
-		upd.Name = &name
-	}
-	if in.Email != nil {
-		email := normalizeEmail(*in.Email)
-		if validateEmail(email) != nil {
-			errs.addf("email", "must be a valid email address")
-		}
-		upd.Email = &email
-	}
-	if err := errs.err(); err != nil {
+	upd, err := profileUpdate(in)
+	if err != nil {
 		return nil, err
 	}
 
 	var updated *domain.User
-	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := s.Users.LockByID(ctx, id)
+	err = s.Tx.WithinTx(ctx, func(ctx context.Context) error {
+		cur, err := staffOnly(s.Users.LockByID(ctx, id))
 		if err != nil {
 			return err
 		}
-		if (upd.Name == nil || *upd.Name == cur.Name) && (upd.Email == nil || *upd.Email == cur.Email) {
+		if profileUnchanged(cur, upd) {
 			updated = cur
 			return nil
 		}
@@ -200,7 +176,7 @@ func (s *teamService) Unblock(ctx context.Context, actor domain.Actor, id uuid.U
 
 	var updated *domain.User
 	err := s.Tx.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := s.Users.LockByID(ctx, id)
+		cur, err := staffOnly(s.Users.LockByID(ctx, id))
 		if err != nil {
 			return err
 		}
@@ -219,7 +195,7 @@ func (s *teamService) ChangeRole(ctx context.Context, actor domain.Actor, id uui
 	if err := requireSuperAdmin(actor); err != nil {
 		return nil, err
 	}
-	if !role.Valid() {
+	if !role.IsStaff() {
 		return nil, apperror.Field("role", "must be one of: super_admin, admin")
 	}
 	if actor.ID == id {
@@ -252,6 +228,18 @@ func (s *teamService) ChangeRole(ctx context.Context, actor domain.Actor, id uui
 	return updated, err
 }
 
+// staffOnly hides partner and attendee accounts from the team API by
+// reporting them as missing. It wraps a repository lookup.
+func staffOnly(u *domain.User, err error) (*domain.User, error) {
+	if err != nil {
+		return nil, err
+	}
+	if !u.Role.IsStaff() {
+		return nil, apperror.NotFound("User")
+	}
+	return u, nil
+}
+
 // lockTargetForGuard locks the active super admin set first, then the
 // target, so concurrent block/demote requests always lock in the same
 // order and cannot both remove the "last" super admin.
@@ -259,7 +247,7 @@ func (s *teamService) lockTargetForGuard(ctx context.Context, id uuid.UUID) (*do
 	if _, err := s.Users.LockActiveSuperAdminIDs(ctx); err != nil {
 		return nil, err
 	}
-	return s.Users.LockByID(ctx, id)
+	return staffOnly(s.Users.LockByID(ctx, id))
 }
 
 func (s *teamService) guardLastSuperAdmin(ctx context.Context, target *domain.User, verb string) error {
