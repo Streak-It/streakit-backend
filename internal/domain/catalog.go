@@ -26,6 +26,16 @@ type Venue struct {
 	UpdatedAt time.Time
 }
 
+// VenueSummary is the part of a venue shown on events to partners and
+// attendees. It has no address, info, status or version by design: those are
+// staff catalog fields and must not leak through event responses.
+type VenueSummary struct {
+	ID       uuid.UUID
+	Name     string
+	City     string
+	Timezone string
+}
+
 type ArtistStatus string
 
 const (
@@ -75,6 +85,8 @@ type Event struct {
 	PartnerID        *uuid.UUID // nil until a partner is assigned
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	// Venue is populated by GetByID and list reads, nil otherwise.
+	Venue *VenueSummary
 	// Lineup is populated by detail reads, nil on list reads.
 	Lineup []LineupEntry
 }

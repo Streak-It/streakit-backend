@@ -26,7 +26,7 @@ func NewPartnerPortalHandler(events service.EventService, engagement service.Eng
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		query	query		dto.PartnerEventListQuery	false	"Filters"
-//	@Success	200		{object}	response.Success{data=response.Page[dto.EventResponse]}
+//	@Success	200		{object}	response.Success{data=response.Page[dto.PartnerEventResponse]}
 //	@Failure	403		{object}	response.Failure	"not a partner"
 //	@Router		/partner/events [get]
 func (h *PartnerPortalHandler) ListEvents(c *gin.Context) {
@@ -39,7 +39,7 @@ func (h *PartnerPortalHandler) ListEvents(c *gin.Context) {
 		response.Error(c, err)
 		return
 	}
-	response.OK(c, "OK", dto.ToEventPage(page))
+	response.OK(c, "OK", dto.ToPartnerEventPage(page))
 }
 
 // GetEvent
@@ -49,11 +49,11 @@ func (h *PartnerPortalHandler) ListEvents(c *gin.Context) {
 //	@Produce	json
 //	@Security	CookieAuth
 //	@Param		id	path		string	true	"Event ID"	format(uuid)
-//	@Success	200	{object}	response.Success{data=dto.EventDetailResponse}
+//	@Success	200	{object}	response.Success{data=dto.PartnerEventDetailResponse}
 //	@Failure	404	{object}	response.Failure	"not assigned to you"
 //	@Router		/partner/events/{id} [get]
 func (h *PartnerPortalHandler) GetEvent(c *gin.Context) {
-	runAction(c, h.events.Get, "OK", dto.ToEventDetail)
+	runAction(c, h.events.Get, "OK", dto.ToPartnerEventDetail)
 }
 
 // EventStats

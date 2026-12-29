@@ -477,9 +477,18 @@ func (r *ArtistRepo) SlugsWithBase(_ context.Context, base string) ([]string, er
 
 type EventRepo struct{ s *Store }
 
-// withLineup copies an event and attaches its lineup (caller holds lock).
-func (r *EventRepo) withLineup(e *domain.Event) *domain.Event {
+// withVenue copies an event and attaches its venue summary (caller holds lock).
+func (s *Store) withVenue(e *domain.Event) *domain.Event {
 	c := *e
+	if v, ok := s.venues[e.VenueID]; ok {
+		c.Venue = &domain.VenueSummary{ID: v.ID, Name: v.Name, City: v.City, Timezone: v.Timezone}
+	}
+	return &c
+}
+
+// withLineup copies an event and attaches its venue and lineup (caller holds lock).
+func (r *EventRepo) withLineup(e *domain.Event) *domain.Event {
+	c := r.s.withVenue(e)
 	lineup := slices.Clone(r.s.lineups[e.ID])
 	for i := range lineup {
 		if a, ok := r.s.artists[lineup[i].ArtistID]; ok {
@@ -491,7 +500,7 @@ func (r *EventRepo) withLineup(e *domain.Event) *domain.Event {
 		lineup = []domain.LineupEntry{}
 	}
 	c.Lineup = lineup
-	return &c
+	return c
 }
 
 func (r *EventRepo) Create(_ context.Context, e *domain.Event) (*domain.Event, error) {
@@ -531,7 +540,7 @@ func (r *EventRepo) List(_ context.Context, f repository.EventFilter) (domain.Pa
 			(f.VenueID == nil || e.VenueID == *f.VenueID) &&
 			(f.CreatedBy == nil || e.CreatedBy == *f.CreatedBy) &&
 			(f.PartnerID == nil || (e.PartnerID != nil && *e.PartnerID == *f.PartnerID)) {
-			items = append(items, *e)
+			items = append(items, *r.s.withVenue(e))
 		}
 	}
 	_, desc := f.SortField()

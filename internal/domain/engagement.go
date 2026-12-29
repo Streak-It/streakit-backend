@@ -13,7 +13,8 @@ type CheckIn struct {
 	UserID      uuid.UUID
 	EventID     uuid.UUID
 	CheckedInAt time.Time
-	// Event is populated by list reads (without lineup), nil otherwise.
+	// Event is populated by list reads (with venue, without lineup), nil
+	// otherwise.
 	Event *Event
 }
 
@@ -32,6 +33,7 @@ type AttendanceHistoryItem struct {
 	EventID          uuid.UUID
 	Title            string
 	VenueID          uuid.UUID
+	Venue            *VenueSummary
 	ScheduledStartAt *time.Time
 	Status           EventStatus
 	CheckedInAt      time.Time

@@ -303,6 +303,7 @@ func (s *engagementService) History(ctx context.Context, actor domain.Actor, pag
 		if c.Event != nil {
 			item.Title = c.Event.Title
 			item.VenueID = c.Event.VenueID
+			item.Venue = c.Event.Venue
 			item.ScheduledStartAt = c.Event.ScheduledStartAt
 			item.Status = c.Event.Status
 		}

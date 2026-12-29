@@ -79,8 +79,7 @@ func (r *CheckInRepo) ListByUser(_ context.Context, userID uuid.UUID, p domain.P
 		if c.UserID == userID {
 			row := *c
 			if e, ok := r.s.events[c.EventID]; ok {
-				ec := *e
-				row.Event = &ec
+				row.Event = r.s.withVenue(e)
 			}
 			items = append(items, row)
 		}

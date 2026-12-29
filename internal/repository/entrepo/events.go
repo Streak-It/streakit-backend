@@ -7,6 +7,7 @@ import (
 	"github.com/niteshs1/streakit-api/ent"
 	"github.com/niteshs1/streakit-api/ent/event"
 	"github.com/niteshs1/streakit-api/ent/lineupentry"
+	"github.com/niteshs1/streakit-api/ent/venue"
 	"github.com/niteshs1/streakit-api/internal/apperror"
 	"github.com/niteshs1/streakit-api/internal/domain"
 	"github.com/niteshs1/streakit-api/internal/repository"
@@ -39,6 +40,9 @@ func toEvent(e *ent.Event) *domain.Event {
 		CreatedAt:        e.CreatedAt,
 		UpdatedAt:        e.UpdatedAt,
 	}
+	if v := e.Edges.Venue; v != nil {
+		out.Venue = &domain.VenueSummary{ID: v.ID, Name: v.Name, City: v.City, Timezone: v.Timezone}
+	}
 	if e.Edges.Lineup != nil {
 		out.Lineup = toLineup(e.Edges.Lineup)
 	}
@@ -66,6 +70,12 @@ func withLineup(q *ent.LineupEntryQuery) {
 	q.WithArtist().Order(lineupentry.BySortOrder(), lineupentry.ByID())
 }
 
+// withVenueSummary loads only the columns of domain.VenueSummary. Ent fetches
+// the venues of a whole page in one extra query.
+func withVenueSummary(q *ent.VenueQuery) {
+	q.Select(venue.FieldID, venue.FieldName, venue.FieldCity, venue.FieldTimezone)
+}
+
 func (r *EventRepo) Create(ctx context.Context, e *domain.Event) (*domain.Event, error) {
 	row, err := r.db(ctx).Event.Create().
 		SetVenueID(e.VenueID).
@@ -90,7 +100,7 @@ func (r *EventRepo) Create(ctx context.Context, e *domain.Event) (*domain.Event,
 }
 
 func (r *EventRepo) GetByID(ctx context.Context, id uuid.UUID) (*domain.Event, error) {
-	row, err := r.db(ctx).Event.Query().Where(event.ID(id)).WithLineup(withLineup).Only(ctx)
+	row, err := r.db(ctx).Event.Query().Where(event.ID(id)).WithVenue(withVenueSummary).WithLineup(withLineup).Only(ctx)
 	if err != nil {
 		return nil, mapErr(err, eventEntity, "")
 	}
@@ -129,7 +139,7 @@ func (r *EventRepo) List(ctx context.Context, f repository.EventFilter) (domain.
 	}
 
 	field, desc := f.SortField()
-	rows, err := q.Order(order[event.OrderOption](field, desc)...).
+	rows, err := q.WithVenue(withVenueSummary).Order(order[event.OrderOption](field, desc)...).
 		Offset(f.Offset()).Limit(f.PageSize).All(ctx)
 	if err != nil {
 		return domain.PageResult[domain.Event]{}, mapErr(err, eventEntity, "")

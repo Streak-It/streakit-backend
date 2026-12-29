@@ -96,3 +96,44 @@ func (q PartnerEventListQuery) ToFilter() repository.EventFilter {
 		Status:       optEnum[domain.EventStatus](q.Status),
 	}
 }
+
+// PartnerEventResponse is the partner view of an assigned event. Staff-only
+// fields (created_by, updated_by, version) are absent, and so is partner_id,
+// which would always be the caller.
+type PartnerEventResponse struct {
+	ID               uuid.UUID             `json:"id"`
+	VenueID          uuid.UUID             `json:"venue_id"`
+	Venue            *VenueSummaryResponse `json:"venue"`
+	Title            string                `json:"title"`
+	Description      string                `json:"description"`
+	DoorsOpenAt      *time.Time            `json:"doors_open_at"`
+	ScheduledStartAt *time.Time            `json:"scheduled_start_at"`
+	ExpectedEndAt    *time.Time            `json:"expected_end_at"`
+	TicketURL        string                `json:"ticket_url"`
+	PublishState     domain.PublishState   `json:"publish_state" enums:"draft,published"`
+	Status           domain.EventStatus    `json:"status" enums:"scheduled,cancelled,postponed"`
+	CreatedAt        time.Time             `json:"created_at"`
+	UpdatedAt        time.Time             `json:"updated_at"`
+}
+
+type PartnerEventDetailResponse struct {
+	PartnerEventResponse
+	Lineup []PublicLineupEntryResponse `json:"lineup"`
+}
+
+func ToPartnerEvent(e *domain.Event) PartnerEventResponse {
+	return PartnerEventResponse{
+		ID: e.ID, VenueID: e.VenueID, Venue: toVenueSummary(e.Venue), Title: e.Title, Description: e.Description,
+		DoorsOpenAt: utcPtr(e.DoorsOpenAt), ScheduledStartAt: utcPtr(e.ScheduledStartAt), ExpectedEndAt: utcPtr(e.ExpectedEndAt),
+		TicketURL: e.TicketURL, PublishState: e.PublishState, Status: e.Status,
+		CreatedAt: e.CreatedAt.UTC(), UpdatedAt: e.UpdatedAt.UTC(),
+	}
+}
+
+func ToPartnerEventDetail(e *domain.Event) PartnerEventDetailResponse {
+	return PartnerEventDetailResponse{PartnerEventResponse: ToPartnerEvent(e), Lineup: toPublicLineup(e.Lineup)}
+}
+
+func ToPartnerEventPage(p domain.PageResult[domain.Event]) response.Page[PartnerEventResponse] {
+	return mapPage(p, ToPartnerEvent)
+}
