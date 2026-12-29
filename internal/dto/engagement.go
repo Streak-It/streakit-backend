@@ -73,18 +73,19 @@ func ToEventStats(s *domain.EventStats) EventStatsResponse {
 }
 
 type HistoryItemResponse struct {
-	EventID          uuid.UUID          `json:"event_id"`
-	Title            string             `json:"title"`
-	VenueID          uuid.UUID          `json:"venue_id"`
-	ScheduledStartAt *time.Time         `json:"scheduled_start_at"`
-	Status           domain.EventStatus `json:"status" enums:"scheduled,cancelled,postponed"`
-	CheckedInAt      time.Time          `json:"checked_in_at"`
+	EventID          uuid.UUID             `json:"event_id"`
+	Title            string                `json:"title"`
+	VenueID          uuid.UUID             `json:"venue_id"`
+	Venue            *VenueSummaryResponse `json:"venue"`
+	ScheduledStartAt *time.Time            `json:"scheduled_start_at"`
+	Status           domain.EventStatus    `json:"status" enums:"scheduled,cancelled,postponed"`
+	CheckedInAt      time.Time             `json:"checked_in_at"`
 }
 
 func ToHistoryPage(p domain.PageResult[domain.AttendanceHistoryItem]) response.Page[HistoryItemResponse] {
 	return mapPage(p, func(h *domain.AttendanceHistoryItem) HistoryItemResponse {
 		return HistoryItemResponse{
-			EventID: h.EventID, Title: h.Title, VenueID: h.VenueID,
+			EventID: h.EventID, Title: h.Title, VenueID: h.VenueID, Venue: toVenueSummary(h.Venue),
 			ScheduledStartAt: utcPtr(h.ScheduledStartAt), Status: h.Status, CheckedInAt: h.CheckedInAt.UTC(),
 		}
 	})

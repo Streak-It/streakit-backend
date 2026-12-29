@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -183,4 +184,106 @@ func TestFourRoleJourney(t *testing.T) {
 
 	expect(t, a.do("PUT", eventPath+"/partner", `{"partner_id":null}`, adminA), 200, "")
 	expect(t, a.do("GET", api+"/partner/events/"+event, "", partner), 404, "not_found")
+}
+
+// object decodes a response's data into a generic map.
+func object(t *testing.T, e envelope) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(e.Data, &m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func firstItem(t *testing.T, e envelope) map[string]any {
+	t.Helper()
+	items, _ := object(t, e)["items"].([]any)
+	if len(items) != 1 {
+		t.Fatalf("want one item, got %s", e.Data)
+	}
+	return items[0].(map[string]any)
+}
+
+// TestVenueDisplayWithoutCatalogAccess covers plan section 13: partners and
+// attendees see a venue's name and city only on events they can already read.
+func TestVenueDisplayWithoutCatalogAccess(t *testing.T) {
+	a := newApp(t)
+	adminA := a.accessCookie(a.user("a@x.io", domain.RoleAdmin))
+	adminB := a.accessCookie(a.user("b@x.io", domain.RoleAdmin))
+	fan := a.accessCookie(a.user("secret-fan@x.io", domain.RoleAttendee))
+	partnerID := field(t, expect(t, a.do("POST", api+"/partners", `{"name":"Club","email":"p@x.io","password":"`+password+`"}`, adminA), 201, ""), "id")
+	partner := cookieByName(a.do("POST", api+"/auth/login", `{"email":"p@x.io","password":"`+password+`"}`), auth.AccessCookieName)
+
+	venueID := field(t, expect(t, a.do("POST", api+"/venues",
+		`{"name":"Blue Frog","city":"Mumbai","address":"Secret Lane","info":"Staff gate code"}`, adminA), 201, ""), "id")
+	artist := field(t, expect(t, a.do("POST", api+"/artists", `{"name":"Band"}`, adminA), 201, ""), "id")
+	newEvent := func() string {
+		id := field(t, expect(t, a.do("POST", api+"/events",
+			`{"venue_id":"`+venueID+`","title":"Show","scheduled_start_at":"`+time.Now().UTC().Format(time.RFC3339)+`"}`, adminA), 201, ""), "id")
+		expect(t, a.do("PUT", api+"/events/"+id+"/lineup", `{"lineup":[{"artist_id":"`+artist+`","billing":"headliner"}]}`, adminA), 200, "")
+		return id
+	}
+	// Same venue, but only the first event is assigned and published.
+	assigned, other := newEvent(), newEvent()
+	expect(t, a.do("PUT", api+"/events/"+assigned+"/partner", `{"partner_id":"`+partnerID+`"}`, adminA), 200, "")
+	expect(t, a.do("POST", api+"/events/"+assigned+"/publish", "", adminA), 200, "")
+	expect(t, a.do("POST", api+"/attendee/events/"+assigned+"/check-in", "", fan), 201, "")
+	expect(t, a.do("POST", api+"/attendee/events/"+assigned+"/feedback", `{"rating":5}`, fan), 201, "")
+
+	checkVisible := func() {
+		t.Helper()
+		reads := map[string]map[string]any{
+			"partner detail":   object(t, expect(t, a.do("GET", api+"/partner/events/"+assigned, "", partner), 200, "")),
+			"partner list":     firstItem(t, expect(t, a.do("GET", api+"/partner/events", "", partner), 200, "")),
+			"attendee detail":  object(t, expect(t, a.do("GET", api+"/attendee/events/"+assigned, "", fan), 200, "")),
+			"attendee list":    firstItem(t, expect(t, a.do("GET", api+"/attendee/events", "", fan), 200, "")),
+			"attendee history": firstItem(t, expect(t, a.do("GET", api+"/attendee/history", "", fan), 200, "")),
+		}
+		for name, event := range reads {
+			// Exact match: any extra venue field is a leak.
+			want := map[string]any{"id": venueID, "name": "Blue Frog", "city": "Mumbai", "timezone": "Asia/Kolkata"}
+			if got, _ := event["venue"].(map[string]any); !maps.Equal(got, want) {
+				t.Errorf("%s: venue = %v, want %v", name, got, want)
+			}
+			if event["venue_id"] != venueID {
+				t.Errorf("%s: venue_id missing", name)
+			}
+			for _, key := range []string{"created_by", "updated_by", "version", "partner_id"} {
+				if _, ok := event[key]; ok {
+					t.Errorf("%s leaks %s", name, key)
+				}
+			}
+			raw, _ := json.Marshal(event)
+			for _, secret := range []string{"Secret Lane", "Staff gate code", "secret-fan@", "artist_status"} {
+				if strings.Contains(string(raw), secret) {
+					t.Errorf("%s leaks %q", name, secret)
+				}
+			}
+		}
+	}
+	checkVisible()
+
+	// Out of scope: 404 and nothing about the venue.
+	for path, cookie := range map[string]*http.Cookie{
+		"/partner/events/" + other:  partner,
+		"/attendee/events/" + other: fan,
+		"/events/" + assigned:       adminB,
+	} {
+		w := a.do("GET", api+path, "", cookie)
+		expect(t, w, http.StatusNotFound, "not_found")
+		if body := strings.ToLower(w.Body.String()); strings.Contains(body, "venue") || strings.Contains(body, "blue frog") {
+			t.Errorf("%s: 404 body mentions the venue: %s", path, body)
+		}
+	}
+
+	// The catalog stays closed, even for the venue of their own event.
+	for _, cookie := range []*http.Cookie{partner, fan} {
+		expect(t, a.do("GET", api+"/venues", "", cookie), http.StatusForbidden, "forbidden")
+		expect(t, a.do("GET", api+"/venues/"+venueID, "", cookie), http.StatusForbidden, "forbidden")
+	}
+
+	// Retiring the venue does not hide it from events that already use it.
+	expect(t, a.do("POST", api+"/venues/"+venueID+"/retire", "", adminA), 200, "")
+	checkVisible()
 }

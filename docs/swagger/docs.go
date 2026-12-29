@@ -2431,7 +2431,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/response.Page-dto_EventResponse"
+                                            "$ref": "#/definitions/response.Page-dto_PartnerEventResponse"
                                         }
                                     }
                                 }
@@ -2483,7 +2483,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.EventDetailResponse"
+                                            "$ref": "#/definitions/dto.PartnerEventDetailResponse"
                                         }
                                     }
                                 }
@@ -4676,6 +4676,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "venue": {
+                    "$ref": "#/definitions/dto.VenueSummaryResponse"
+                },
                 "venue_id": {
                     "type": "string"
                 }
@@ -4780,6 +4783,134 @@ const docTemplate = `{
                 "rating": {
                     "type": "integer",
                     "example": 5
+                }
+            }
+        },
+        "dto.PartnerEventDetailResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "doors_open_at": {
+                    "type": "string"
+                },
+                "expected_end_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lineup": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicLineupEntryResponse"
+                    }
+                },
+                "publish_state": {
+                    "enum": [
+                        "draft",
+                        "published"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.PublishState"
+                        }
+                    ]
+                },
+                "scheduled_start_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "scheduled",
+                        "cancelled",
+                        "postponed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EventStatus"
+                        }
+                    ]
+                },
+                "ticket_url": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "venue": {
+                    "$ref": "#/definitions/dto.VenueSummaryResponse"
+                },
+                "venue_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.PartnerEventResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "doors_open_at": {
+                    "type": "string"
+                },
+                "expected_end_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "publish_state": {
+                    "enum": [
+                        "draft",
+                        "published"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.PublishState"
+                        }
+                    ]
+                },
+                "scheduled_start_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "scheduled",
+                        "cancelled",
+                        "postponed"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.EventStatus"
+                        }
+                    ]
+                },
+                "ticket_url": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "venue": {
+                    "$ref": "#/definitions/dto.VenueSummaryResponse"
+                },
+                "venue_id": {
+                    "type": "string"
                 }
             }
         },
@@ -4949,6 +5080,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "venue": {
+                    "$ref": "#/definitions/dto.VenueSummaryResponse"
+                },
                 "venue_id": {
                     "type": "string"
                 }
@@ -4989,6 +5123,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "venue": {
+                    "$ref": "#/definitions/dto.VenueSummaryResponse"
                 },
                 "venue_id": {
                     "type": "string"
@@ -5276,6 +5413,26 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.VenueSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string",
+                    "example": "Mumbai"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Blue Frog"
+                },
+                "timezone": {
+                    "type": "string",
+                    "example": "Asia/Kolkata"
+                }
+            }
+        },
         "handler.HealthStatus": {
             "type": "object",
             "properties": {
@@ -5446,6 +5603,29 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.HistoryItemResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "page_size": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "response.Page-dto_PartnerEventResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PartnerEventResponse"
                     }
                 },
                 "page": {

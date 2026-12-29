@@ -65,7 +65,8 @@ func (r *CheckInRepo) ListByUser(ctx context.Context, userID uuid.UUID, p domain
 	}
 
 	field, desc := p.SortField()
-	rows, err := q.WithEvent().Order(order[checkin.OrderOption](field, desc)...).
+	rows, err := q.WithEvent(func(q *ent.EventQuery) { q.WithVenue(withVenueSummary) }).
+		Order(order[checkin.OrderOption](field, desc)...).
 		Offset(p.Offset()).Limit(p.PageSize).All(ctx)
 	if err != nil {
 		return domain.PageResult[domain.CheckIn]{}, mapErr(err, checkInEntity, "")

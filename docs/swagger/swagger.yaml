@@ -527,6 +527,8 @@ definitions:
         - postponed
       title:
         type: string
+      venue:
+        $ref: '#/definitions/dto.VenueSummaryResponse'
       venue_id:
         type: string
     type: object
@@ -597,6 +599,86 @@ definitions:
       rating:
         example: 5
         type: integer
+    type: object
+  dto.PartnerEventDetailResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      doors_open_at:
+        type: string
+      expected_end_at:
+        type: string
+      id:
+        type: string
+      lineup:
+        items:
+          $ref: '#/definitions/dto.PublicLineupEntryResponse'
+        type: array
+      publish_state:
+        allOf:
+        - $ref: '#/definitions/domain.PublishState'
+        enum:
+        - draft
+        - published
+      scheduled_start_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.EventStatus'
+        enum:
+        - scheduled
+        - cancelled
+        - postponed
+      ticket_url:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      venue:
+        $ref: '#/definitions/dto.VenueSummaryResponse'
+      venue_id:
+        type: string
+    type: object
+  dto.PartnerEventResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      doors_open_at:
+        type: string
+      expected_end_at:
+        type: string
+      id:
+        type: string
+      publish_state:
+        allOf:
+        - $ref: '#/definitions/domain.PublishState'
+        enum:
+        - draft
+        - published
+      scheduled_start_at:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/domain.EventStatus'
+        enum:
+        - scheduled
+        - cancelled
+        - postponed
+      ticket_url:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      venue:
+        $ref: '#/definitions/dto.VenueSummaryResponse'
+      venue_id:
+        type: string
     type: object
   dto.PartnerResponse:
     properties:
@@ -707,6 +789,8 @@ definitions:
         type: string
       title:
         type: string
+      venue:
+        $ref: '#/definitions/dto.VenueSummaryResponse'
       venue_id:
         type: string
     type: object
@@ -733,6 +817,8 @@ definitions:
         type: string
       title:
         type: string
+      venue:
+        $ref: '#/definitions/dto.VenueSummaryResponse'
       venue_id:
         type: string
     type: object
@@ -929,6 +1015,20 @@ definitions:
         example: 1
         type: integer
     type: object
+  dto.VenueSummaryResponse:
+    properties:
+      city:
+        example: Mumbai
+        type: string
+      id:
+        type: string
+      name:
+        example: Blue Frog
+        type: string
+      timezone:
+        example: Asia/Kolkata
+        type: string
+    type: object
   handler.HealthStatus:
     properties:
       database:
@@ -1045,6 +1145,22 @@ definitions:
       items:
         items:
           $ref: '#/definitions/dto.HistoryItemResponse'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 0
+        type: integer
+    type: object
+  response.Page-dto_PartnerEventResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/dto.PartnerEventResponse'
         type: array
       page:
         example: 1
@@ -2619,7 +2735,7 @@ paths:
             - $ref: '#/definitions/response.Success'
             - properties:
                 data:
-                  $ref: '#/definitions/response.Page-dto_EventResponse'
+                  $ref: '#/definitions/response.Page-dto_PartnerEventResponse'
               type: object
         "403":
           description: not a partner
@@ -2649,7 +2765,7 @@ paths:
             - $ref: '#/definitions/response.Success'
             - properties:
                 data:
-                  $ref: '#/definitions/dto.EventDetailResponse'
+                  $ref: '#/definitions/dto.PartnerEventDetailResponse'
               type: object
         "404":
           description: not assigned to you

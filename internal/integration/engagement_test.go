@@ -204,6 +204,19 @@ func TestScopesAndStatsAgainstSQL(t *testing.T) {
 		t.Fatalf("partner list: %v %+v", err, l)
 	}
 
+	// The venue summary is joined on every read a partner or attendee makes.
+	wantVenue := domain.VenueSummary{ID: ev.VenueID, Name: "V", City: "Pune", Timezone: "Asia/Kolkata"}
+	pl, _ := events.List(ctx, actorOf(p), repository.EventFilter{})
+	pe, err := events.Get(ctx, actorOf(p), ev.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range map[string]*domain.VenueSummary{"list": pl.Items[0].Venue, "get": pe.Venue} {
+		if v == nil || *v != wantVenue {
+			t.Fatalf("%s venue = %+v, want %+v", name, v, wantVenue)
+		}
+	}
+
 	// Stats: NULL average first, then a rounded mean.
 	st, err := eng.EventStats(ctx, actorOf(p), ev.ID)
 	if err != nil || st.AttendanceCount != 2 || st.FeedbackCount != 0 || st.AverageRating != nil {
@@ -226,7 +239,8 @@ func TestScopesAndStatsAgainstSQL(t *testing.T) {
 		t.Fatalf("feedback: %v %+v", err, fb)
 	}
 	h, err := eng.History(ctx, actorOf(fan), domain.PageRequest{})
-	if err != nil || h.Total != 2 || h.Items[0].EventID != ev2.ID || h.Items[0].Title != "Show" {
+	if err != nil || h.Total != 2 || h.Items[0].EventID != ev2.ID || h.Items[0].Title != "Show" ||
+		h.Items[0].Venue == nil || h.Items[0].Venue.ID != ev2.VenueID || h.Items[0].Venue.City != "Pune" {
 		t.Fatalf("history: %v %+v", err, h)
 	}
 }

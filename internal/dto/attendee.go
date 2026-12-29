@@ -48,15 +48,16 @@ func (q PublicEventListQuery) ToFilter() repository.EventFilter {
 // PublicEventResponse is the attendee view of an event. Staff-only fields
 // (created_by, updated_by, partner_id, publish_state, version) are absent.
 type PublicEventResponse struct {
-	ID               uuid.UUID          `json:"id"`
-	VenueID          uuid.UUID          `json:"venue_id"`
-	Title            string             `json:"title"`
-	Description      string             `json:"description"`
-	DoorsOpenAt      *time.Time         `json:"doors_open_at"`
-	ScheduledStartAt *time.Time         `json:"scheduled_start_at"`
-	ExpectedEndAt    *time.Time         `json:"expected_end_at"`
-	TicketURL        string             `json:"ticket_url"`
-	Status           domain.EventStatus `json:"status" enums:"scheduled,cancelled,postponed"`
+	ID               uuid.UUID             `json:"id"`
+	VenueID          uuid.UUID             `json:"venue_id"`
+	Venue            *VenueSummaryResponse `json:"venue"`
+	Title            string                `json:"title"`
+	Description      string                `json:"description"`
+	DoorsOpenAt      *time.Time            `json:"doors_open_at"`
+	ScheduledStartAt *time.Time            `json:"scheduled_start_at"`
+	ExpectedEndAt    *time.Time            `json:"expected_end_at"`
+	TicketURL        string                `json:"ticket_url"`
+	Status           domain.EventStatus    `json:"status" enums:"scheduled,cancelled,postponed"`
 }
 
 type PublicLineupEntryResponse struct {
@@ -72,24 +73,44 @@ type PublicEventDetailResponse struct {
 	Lineup []PublicLineupEntryResponse `json:"lineup"`
 }
 
-func ToPublicEvent(e *domain.Event) PublicEventResponse {
-	return PublicEventResponse{
-		ID: e.ID, VenueID: e.VenueID, Title: e.Title, Description: e.Description,
-		DoorsOpenAt: utcPtr(e.DoorsOpenAt), ScheduledStartAt: utcPtr(e.ScheduledStartAt), ExpectedEndAt: utcPtr(e.ExpectedEndAt),
-		TicketURL: e.TicketURL, Status: e.Status,
-	}
+// VenueSummaryResponse is the venue as shown to partners and attendees, only
+// ever embedded in an event they can already see. /venues is staff-only.
+type VenueSummaryResponse struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name" example:"Blue Frog"`
+	City     string    `json:"city" example:"Mumbai"`
+	Timezone string    `json:"timezone" example:"Asia/Kolkata"`
 }
 
-func ToPublicEventDetail(e *domain.Event) PublicEventDetailResponse {
-	lineup := make([]PublicLineupEntryResponse, len(e.Lineup))
-	for i, l := range e.Lineup {
+func toVenueSummary(v *domain.VenueSummary) *VenueSummaryResponse {
+	if v == nil {
+		return nil
+	}
+	return &VenueSummaryResponse{ID: v.ID, Name: v.Name, City: v.City, Timezone: v.Timezone}
+}
+
+func toPublicLineup(entries []domain.LineupEntry) []PublicLineupEntryResponse {
+	lineup := make([]PublicLineupEntryResponse, len(entries))
+	for i, l := range entries {
 		lineup[i] = PublicLineupEntryResponse{ArtistID: l.ArtistID, Billing: l.Billing, SortOrder: l.SortOrder}
 		if l.Artist != nil {
 			lineup[i].ArtistName = l.Artist.Name
 			lineup[i].ArtistSlug = l.Artist.Slug
 		}
 	}
-	return PublicEventDetailResponse{PublicEventResponse: ToPublicEvent(e), Lineup: lineup}
+	return lineup
+}
+
+func ToPublicEvent(e *domain.Event) PublicEventResponse {
+	return PublicEventResponse{
+		ID: e.ID, VenueID: e.VenueID, Venue: toVenueSummary(e.Venue), Title: e.Title, Description: e.Description,
+		DoorsOpenAt: utcPtr(e.DoorsOpenAt), ScheduledStartAt: utcPtr(e.ScheduledStartAt), ExpectedEndAt: utcPtr(e.ExpectedEndAt),
+		TicketURL: e.TicketURL, Status: e.Status,
+	}
+}
+
+func ToPublicEventDetail(e *domain.Event) PublicEventDetailResponse {
+	return PublicEventDetailResponse{PublicEventResponse: ToPublicEvent(e), Lineup: toPublicLineup(e.Lineup)}
 }
 
 func ToPublicEventPage(p domain.PageResult[domain.Event]) response.Page[PublicEventResponse] {
