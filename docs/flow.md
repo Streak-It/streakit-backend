@@ -1,6 +1,6 @@
-# StreakIt Staff API — Flow Diagram
+# StreakIt API — Flow Diagram
 
-High-level request/response and startup flows for the StreakIt Staff API.
+High-level request/response and startup flows for the StreakIt API. For a full walkthrough of roles and features, see [complete.md](complete.md).
 
 ## 1. Application startup
 
@@ -54,7 +54,7 @@ sequenceDiagram
     C->>G: HTTP Request (cookie: access_token)
     G->>M: RequestID → Logger → CORS → RequireJSON
     M->>M: RequireAuth (parse JWT from cookie)
-    M->>M: RequireRole (SuperAdmin / Admin)
+    M->>M: RequireRole (staff / partner / attendee)
     M->>H: Validated context + reqctx
     H->>H: bind + validate DTO
     H->>S: Call service method
@@ -85,7 +85,7 @@ sequenceDiagram
     U->>API: GET /auth/me  (cookie)
     API->>AS: RequireAuth middleware validates JWT
     AS-->>API: claims
-    API-->>U: current staff profile
+    API-->>U: current user profile
 
     U->>API: POST /auth/refresh (refresh cookie)
     API-->>U: rotated access_token
@@ -97,61 +97,125 @@ sequenceDiagram
 ## 5. Route map
 
 ```mermaid
-flowchart TD
-    Root["/"] --> Health["/health, /ready"]
-    Root --> Swagger["/swagger/*"]
-    Root --> V1["/api/v1 (RequireJSON)"]
-
-    V1 --> AuthG["/auth<br/>login, refresh, logout, me, password"]
-    V1 --> Protected[authed + staff role]
-
-    Protected --> Team["/team/users<br/>list, get, create*, update*, block*, unblock*, role*"]
-    Protected --> Venues["/venues<br/>CRUD + retire/restore"]
-    Protected --> Artists["/artists<br/>CRUD + hide/unhide"]
-    Protected --> Events["/events<br/>CRUD + lineup, publish, unpublish, cancel, postpone, restore"]
-    Protected --> Audit["/audit list"]
-
-    classDef sa fill:#fde,stroke:#c39;
-    class Team sa;
+flowchart LR
+    V["/api/v1"] --> PUB[Public]
+    V --> ANY[Any logged-in user]
+    V --> STF[Staff]
+    V --> PRT[Partner]
+    V --> ATT[Attendee]
+    PUB --> p1["/auth/register, login, refresh, logout"]
+    ANY --> a1["/auth/me, /auth/password"]
+    STF --> s1["/team/users"]
+    STF --> s2["/partners"]
+    STF --> s3["/attendees"]
+    STF --> s4["/venues, /artists"]
+    STF --> s5["/events"]
+    STF --> s6["/audit"]
+    PRT --> r1["/partner/events"]
+    ATT --> t1["/attendee/events, history,<br/>me/progress, badges"]
 ```
 
-`*` = SuperAdmin only.
+Team writes and attendee block/unblock are super admin only. Full list: [complete.md](complete.md#13-all-endpoints).
 
 ## 6. Domain entities (ent)
 
 ```mermaid
 erDiagram
-    StaffUser ||--o{ AuditLog : "performs"
-    StaffUser {
-        uuid id
-        string email
+    users ||--o{ refresh_tokens : "has sessions"
+    users |o--o{ events : "is partner of"
+    users ||--o{ check_ins : makes
+    users ||--o{ feedback : writes
+    users ||--o{ user_badges : earns
+    venues ||--o{ events : hosts
+    events ||--o{ lineup_entries : has
+    artists ||--o{ lineup_entries : "plays in"
+    events ||--o{ check_ins : receives
+    events ||--o{ feedback : receives
+
+    users {
+        uuid id PK
+        string name
+        string email UK
         string password_hash
-        enum role
-        bool blocked
+        enum role "super_admin, admin, partner, attendee"
+        enum status "active, blocked"
+        uuid created_by "new: staff who made this partner"
+        int points "new"
+        int current_streak "new"
+        int longest_streak "new"
+        timestamp last_check_in_at "new"
+        timestamp last_login_at
     }
-    Venue ||--o{ Event : "hosts"
-    Artist }o--o{ Event : "lineup"
-    Event {
-        uuid id
-        string slug
-        enum status
-        timestamp starts_at
+    refresh_tokens {
+        uuid id PK
+        uuid user_id FK
+        string token_hash UK
+        timestamp expires_at
+        timestamp revoked_at
     }
-    Venue {
-        uuid id
-        string slug
-        bool retired
+    venues {
+        uuid id PK
+        string name
+        string city
+        string timezone
+        enum status "active, retired"
+        int version
     }
-    Artist {
-        uuid id
-        string slug
-        bool hidden
+    artists {
+        uuid id PK
+        string name
+        string slug UK
+        enum status "active, hidden"
     }
-    AuditLog {
-        uuid id
+    events {
+        uuid id PK
+        uuid venue_id FK
+        uuid partner_id FK "new, can be empty"
+        string title
+        timestamp doors_open_at
+        timestamp scheduled_start_at
+        timestamp expected_end_at
+        enum publish_state "draft, published"
+        enum status "scheduled, cancelled, postponed"
+        int version
+        uuid created_by "decides admin scope"
+        uuid updated_by
+    }
+    lineup_entries {
+        uuid id PK
+        uuid event_id FK
+        uuid artist_id FK
+        enum billing "headliner, support"
+        int sort_order
+    }
+    check_ins {
+        uuid id PK
+        uuid user_id FK
+        uuid event_id FK
+        timestamp checked_in_at
+    }
+    feedback {
+        uuid id PK
+        uuid user_id FK
+        uuid event_id FK
+        int rating "1 to 5"
+        string comment
+    }
+    user_badges {
+        uuid id PK
+        uuid user_id FK
+        enum badge_code
+        timestamp awarded_at
+    }
+    audit_logs {
+        uuid id PK
+        uuid actor_id "empty for system actions"
         string action
-        jsonb payload
-        timestamp at
+        string entity_type
+        uuid entity_id
+        json before
+        json after
+        string request_id
     }
 ```
 
